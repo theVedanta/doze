@@ -8,7 +8,6 @@ import (
 	"github.com/your-org/lidless/internal/cli"
 	"github.com/your-org/lidless/internal/daemon"
 	"github.com/your-org/lidless/internal/mcp"
-	"github.com/your-org/lidless/internal/setup"
 )
 
 func main() {
@@ -21,8 +20,6 @@ func main() {
 		err = daemon.RPCClient(os.Stdin, os.Stdout)
 	case len(args) > 0 && args[0] == "mcp":
 		err = mcp.Run(os.Stdin, os.Stdout)
-	case len(args) > 0 && args[0] == "setup":
-		err = setup.Run(args[1:])
 	default:
 		err = cli.Main(args)
 	}

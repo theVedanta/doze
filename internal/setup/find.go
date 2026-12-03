@@ -2,7 +2,6 @@ package setup
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"os/exec"
 	"regexp"
@@ -23,9 +22,10 @@ func discover() string {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		addrs, err := net.DefaultResolver.LookupHost(ctx, "uno-q.local")
-		if err == nil && len(addrs) > 0 {
-			found <- "uno-q.local"
+		for _, h := range []string{"uno-q.local", "raspberrypi.local"} {
+			if addrs, err := net.DefaultResolver.LookupHost(ctx, h); err == nil && len(addrs) > 0 {
+				found <- h
+			}
 		}
 	}()
 
@@ -60,7 +60,7 @@ func discover() string {
 
 func entryHost(e *zeroconf.ServiceEntry) string {
 	id := strings.ToLower(e.Instance + " " + e.HostName)
-	if !strings.Contains(id, "arduino") && !strings.Contains(id, "uno-q") && !strings.Contains(id, "unoq") {
+	if !strings.Contains(id, "arduino") && !strings.Contains(id, "uno-q") && !strings.Contains(id, "unoq") && !strings.Contains(id, "raspberrypi") {
 		return ""
 	}
 	if h := strings.TrimSuffix(e.HostName, "."); strings.HasSuffix(h, ".local") {
@@ -75,10 +75,10 @@ func entryHost(e *zeroconf.ServiceEntry) string {
 // --- adb --------------------------------------------------------------
 
 func adbDevices() []string {
-	if _, err := exec.LookPath("adb"); err != nil {
+	if adbBin() == "" {
 		return nil
 	}
-	out, err := exec.Command("adb", "devices").Output()
+	out, err := exec.Command(adbBin(), "devices").Output()
 	if err != nil {
 		return nil
 	}
@@ -97,7 +97,7 @@ func parseAdbDevices(out string) []string {
 }
 
 func adbShell(cmd string) (string, error) {
-	out, err := exec.Command("adb", "shell", cmd).CombinedOutput()
+	out, err := exec.Command(adbBin(), "shell", cmd).CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }
 
@@ -122,5 +122,3 @@ func resolves(name string, d time.Duration) bool {
 	a, err := net.DefaultResolver.LookupHost(ctx, name)
 	return err == nil && len(a) > 0
 }
-
-var _ = fmt.Sprintf

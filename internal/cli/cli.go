@@ -55,6 +55,8 @@ func Main(args []string) error {
 		return cmdStatus()
 	case "doctor":
 		return cmdDoctor(rest)
+	case "setup":
+		return cmdSetup(rest)
 	case "gc":
 		return cmdGC(rest)
 	case "preview":
@@ -80,9 +82,6 @@ func Main(args []string) error {
 		return errors.New("usage: lidless config push [--dry-run]")
 	case "upgrade":
 		return cmdUpgrade(rest)
-	case "hw":
-		fmt.Println("not yet implemented — planned: agent writes a sketch and flashes the STM32 via arduino-app-cli")
-		return nil
 	}
 	return cmdRun(args)
 }

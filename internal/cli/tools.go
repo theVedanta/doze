@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/your-org/lidless/internal/remote"
+	"github.com/your-org/lidless/internal/setup"
 )
 
 // boardEnv is prepended to every tool command run on the board: user-level installs
@@ -30,19 +31,20 @@ var boardTools = []boardTool{
 	{"typescript", `tsc --version`, `npm i -g typescript`},
 	{"tsx", `tsx --version | head -1`, `npm i -g tsx`},
 	{"@types/node", `v=$(node -p "require('$HOME/.local/lib/node_modules/@types/node/package.json').version") && echo "@types/node $v"`, `npm i -g @types/node`},
-	{"jj", `jj --version`, ghRelease("jj-vcs/jj", `aarch64-unknown-linux-musl\.tar\.gz`, "jj")},
-	{"gh", `gh --version | head -1`, ghRelease("cli/cli", `linux_arm64\.tar\.gz`, "gh")},
-	{"rg", `rg --version | head -1`, ghRelease("BurntSushi/ripgrep", `aarch64-unknown-linux-gnu\.tar\.gz`, "rg")},
-	{"uv", `uv --version`, ghRelease("astral-sh/uv", `uv-aarch64-unknown-linux-gnu\.tar\.gz`, "uv", "uvx")},
+	{"gh", `gh --version | head -1`, ghRelease("cli/cli", `linux_arm64\.tar\.gz`, `linux_amd64\.tar\.gz`, "gh")},
+	{"jj", `jj --version`, ghRelease("jj-vcs/jj", `aarch64-unknown-linux-musl\.tar\.gz`, `x86_64-unknown-linux-musl\.tar\.gz`, "jj")},
+	{"rg", `rg --version | head -1`, ghRelease("BurntSushi/ripgrep", `aarch64-unknown-linux-gnu\.tar\.gz`, `x86_64-unknown-linux-musl\.tar\.gz`, "rg")},
+	{"uv", `uv --version`, ghRelease("astral-sh/uv", `uv-aarch64-unknown-linux-gnu\.tar\.gz`, `uv-x86_64-unknown-linux-gnu\.tar\.gz`, "uv", "uvx")},
 }
 
-// installNode installs the latest Node.js v22 LTS (linux-arm64) into ~/.local/node and
+// installNode installs the latest Node.js v22 LTS (linux-arm64 or linux-x64) into ~/.local/node and
 // symlinks node/npm/npx/corepack into ~/.local/bin.
 const installNode = `set -e
 mkdir -p ~/.local/bin
 base=https://nodejs.org/dist/latest-v22.x
-f=$(curl -fsSL $base/SHASUMS256.txt | grep -o 'node-v[0-9.]*-linux-arm64\.tar\.xz' | head -1)
-[ -n "$f" ] || { echo "no linux-arm64 tarball in $base/SHASUMS256.txt" >&2; exit 1; }
+case "$(uname -m)" in x86_64) na=x64 ;; *) na=arm64 ;; esac
+f=$(curl -fsSL $base/SHASUMS256.txt | grep -o "node-v[0-9.]*-linux-$na\.tar\.xz" | head -1)
+[ -n "$f" ] || { echo "no linux-$na tarball in $base/SHASUMS256.txt" >&2; exit 1; }
 command -v xz >/dev/null || { echo "xz is not installed on the board (needed to unpack node)" >&2; exit 1; }
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
@@ -55,12 +57,13 @@ for b in node npm npx corepack; do ln -sf ~/.local/node/bin/$b ~/.local/bin/$b; 
 const installCorepack = `corepack enable --install-directory ~/.local/bin pnpm yarn || npm i -g pnpm yarn`
 
 // ghRelease builds an install script for a binary tarball attached to the latest GitHub
-// release of repo; assetRe is a grep regex for the asset URL suffix.
-func ghRelease(repo, assetRe string, bins ...string) string {
+// release of repo; armRe/amdRe are grep regexes for the arm64/amd64 asset URL suffix.
+func ghRelease(repo, armRe, amdRe string, bins ...string) string {
 	return `set -e
 mkdir -p ~/.local/bin
-url=$(curl -fsSL https://api.github.com/repos/` + repo + `/releases/latest | grep -o 'https://[^"]*` + assetRe + `' | head -1)
-[ -n "$url" ] || { echo "no asset matching ` + strings.ReplaceAll(assetRe, `\`, ``) + ` in latest ` + repo + ` release" >&2; exit 1; }
+case "$(uname -m)" in x86_64) re='` + amdRe + `' ;; *) re='` + armRe + `' ;; esac
+url=$(curl -fsSL https://api.github.com/repos/` + repo + `/releases/latest | grep -o "https://[^\"]*$re" | head -1)
+[ -n "$url" ] || { echo "no asset matching $re in latest ` + repo + ` release" >&2; exit 1; }
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 curl -fsSL "$url" -o "$d/a.tgz"
@@ -77,8 +80,14 @@ done
 // the whole check (so "x --version | head -1" cannot succeed for a missing x).
 func checkCmd(t boardTool) string { return "( set -o pipefail; " + t.Check + " ) 2>/dev/null" }
 
+// toolReporter is what installTools prints to: the config-push checklist or setup's.
+type toolReporter interface {
+	ok(name, detail string)
+	fail(name, reason string)
+}
+
 // installTools checks each boardTool on the board and installs the missing ones.
-func installTools(cfg *remote.Config, c *checklist) {
+func installTools(cfg *remote.Config, c toolReporter) {
 	for _, tl := range boardTools {
 		if out, err := board(cfg, nil, boardEnv+checkCmd(tl)); err == nil && out != "" {
 			c.ok(tl.Name, firstLine(out)+", already installed")
@@ -90,6 +99,31 @@ func installTools(cfg *remote.Config, c *checklist) {
 			continue
 		}
 		c.ok(tl.Name, lastLine(out))
+	}
+}
+
+// setupTools adapts setup's checklist: one line for all tools unless one fails.
+type setupTools struct {
+	r     setup.Reporter
+	names []string
+	bad   int
+}
+
+func (t *setupTools) ok(name, _ string) {
+	t.names = append(t.names, name)
+	t.r.Start("board tools: " + name)
+}
+func (t *setupTools) fail(name, reason string) {
+	t.bad++
+	t.r.Fail("board tool "+name, reason, "re-run `lidless setup` (or `lidless config push --tools-only`)")
+}
+
+func setupBoardTools(cfg *remote.Config, r setup.Reporter) {
+	t := &setupTools{r: r}
+	r.Start("board tools (node, pnpm, gh, ...)")
+	installTools(cfg, t)
+	if len(t.names) > 0 {
+		r.OK("board tools", strings.Join(t.names, ", "))
 	}
 }
 

@@ -6,6 +6,7 @@ require (
 	github.com/grandcat/zeroconf v1.0.0
 	golang.org/x/term v0.30.0
 	modernc.org/sqlite v1.38.2
+	rsc.io/qr v0.2.0
 )
 
 require (

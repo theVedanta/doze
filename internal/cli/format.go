@@ -128,8 +128,8 @@ usage:
   lidless schedule add|ls|rm        recurring tasks: add <project> "<cron>" "<prompt>"
   lidless budget [set daily=$ task=$]  spend per project; daily/per-task limits
   lidless update-claude [--check]   update Claude Code on the board (smoke-tested, rolls back)
-  lidless hw "<prompt>"             hardware task (not yet implemented)
-  lidless setup                     provision the board
+  lidless setup                     set up a board plugged in over USB-C (re-run to repair)
+  lidless claude install|uninstall  add/remove lidless in Claude Code on this computer
   lidless config push [--dry-run]   mirror ~/.claude (CLAUDE.md, skills, plugins, settings) to the board
   lidless upgrade                   ship this build to the board; running tasks survive the daemon restart
   lidless daemon                    run the daemon (on the board)

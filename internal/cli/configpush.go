@@ -17,7 +17,7 @@ import (
 	"github.com/your-org/lidless/internal/remote"
 )
 
-const boardClaude = remote.BoardHome + "/.local/bin/claude"
+const boardClaude = "$HOME/.local/bin/claude"
 
 // pushPaths are the entries of ~/.claude mirrored to the board.
 var pushPaths = []string{"CLAUDE.md", "agent-docs", "skills", ".i-have-adhd-always"}

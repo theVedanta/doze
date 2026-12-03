@@ -299,6 +299,9 @@ type Route struct {
 // Version is set via -ldflags "-X github.com/your-org/lidless/internal/proto.Version=..."
 var Version = "dev"
 
+// Repo is the GitHub owner/name releases are published under.
+const Repo = "your-org/lidless"
+
 // DataDirName under the daemon user's home.
 const DataDirName = ".lidless"
 

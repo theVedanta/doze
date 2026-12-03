@@ -1,13 +1,13 @@
 #!/bin/bash
-# lidless board bootstrap. Idempotent. Runs as root.
-# Emits machine-readable lines:  STEP <name> <ok|skip|fail|url> <detail>
+# lidless board bootstrap. Idempotent: re-running fixes whatever is missing. Runs as root.
+# Works on Debian-based arm64/amd64 boards with systemd; UNO Q specifics are detected.
+# Emits machine-readable lines:  STEP <name> <ok|skip|fail|url|info> <detail>
 set -u
 export DEBIAN_FRONTEND=noninteractive
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 cd / || exit 1
 
-QH=/home/arduino/lidless
-QBIN=$QH/.local/bin/claude
+SVC=lidless
 HOSTN=$(hostname)
 LOG=$(mktemp -d /tmp/lidless-boot-log.XXXXXX)
 trap 'rm -rf "$LOG"' EXIT
@@ -16,8 +16,8 @@ NTFY_TOPIC={{sh .NtfyTopic}}
 
 step() { printf 'STEP %s %s %s\n' "$1" "$2" "${3:-}"; }
 oneline() { tr '\n' ' ' | sed 's/  */ /g' | cut -c1-300; }
-asq() { sudo -u lidless -H "$@"; }
-merge_json() { # merge_json <file> <json>  : create, or deep-merge when jq exists
+asq() { sudo -u $SVC -H "$@"; }
+merge_json() { # merge_json <file> <json>  : create, or deep-merge (jq is installed below)
   local f=$1 j=$2
   if [ ! -f "$f" ]; then printf '%s\n' "$j" > "$f"
   elif command -v jq >/dev/null 2>&1; then
@@ -26,20 +26,46 @@ merge_json() { # merge_json <file> <json>  : create, or deep-merge when jq exist
   fi
 }
 
-# --- user lidless ---------------------------------------------------------------
-if id lidless >/dev/null 2>&1; then
-  step user skip "lidless exists"
+# --- board detection ------------------------------------------------------
+MODEL=$(tr -d '\0' </proc/device-tree/model 2>/dev/null || cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null || echo unknown)
+UNOQ=0
+if printf '%s' "$MODEL" | grep -qiE 'uno[ -]?q' || { id arduino >/dev/null 2>&1 && command -v arduino-app-cli >/dev/null 2>&1; }; then UNOQ=1; fi
+case "$(uname -m)" in aarch64|arm64) GOARCH=arm64 ;; x86_64|amd64) GOARCH=amd64 ;; *) GOARCH="" ;; esac
+step board ok "$MODEL, $(uname -m)$( [ $UNOQ = 1 ] && echo ', UNO Q')"
+
+# --- packages the sandbox and tasks need ----------------------------------
+NEED=""
+for p in bwrap:bubblewrap socat:socat git:git curl:curl jq:jq xz:xz-utils; do
+  command -v "${p%%:*}" >/dev/null 2>&1 || NEED="$NEED ${p#*:}"
+done
+if [ -z "$NEED" ]; then
+  step packages skip "bubblewrap socat git curl jq xz present"
+elif command -v apt-get >/dev/null 2>&1 && { apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates $NEED; } >"$LOG/apt" 2>&1; then
+  step packages ok "installed$NEED"
 else
-  if useradd -m -d $QH -s /bin/bash lidless >"$LOG/useradd" 2>&1; then
-    step user ok "created lidless ($QH)"
+  step packages fail "could not install$NEED: $(tail -c 200 "$LOG/apt" 2>/dev/null | oneline)"
+fi
+
+# --- service user -----------------------------------------------------------
+if id $SVC >/dev/null 2>&1; then
+  QH=$(getent passwd $SVC | cut -d: -f6)
+  step user skip "$SVC exists ($QH)"
+else
+  # UNO Q: / is small, /home/arduino is the big partition
+  if [ $UNOQ = 1 ] && [ -d /home/arduino ]; then QH=/home/arduino/$SVC; else QH=/home/$SVC; fi
+  if useradd -m -d "$QH" -s /bin/bash $SVC >"$LOG/useradd" 2>&1; then
+    step user ok "created $SVC ($QH)"
   else
     step user fail "$(oneline <"$LOG/useradd")"; exit 1
   fi
 fi
-mkdir -p $QH && chown lidless:lidless $QH && chmod 700 $QH
-chmod 711 /home/arduino
-QUID=$(id -u lidless)
-if loginctl enable-linger lidless >"$LOG/linger" 2>&1; then step linger ok "uid $QUID"; else step linger fail "$(oneline <"$LOG/linger")"; fi
+mkdir -p "$QH" && chown $SVC:$SVC "$QH" && chmod 700 "$QH"
+chmod o+x "$(dirname "$QH")" 2>/dev/null
+QUID=$(id -u $SVC)
+QBIN=$QH/.local/bin/claude
+DATA=$QH/.lidless
+step home info "$QH"
+if loginctl enable-linger $SVC >"$LOG/linger" 2>&1; then step linger ok "uid $QUID"; else step linger fail "$(oneline <"$LOG/linger")"; fi
 
 # --- binary ---------------------------------------------------------------
 if [ -f /tmp/lidless-upload ]; then
@@ -70,27 +96,27 @@ else
 fi
 {{- end}}
 
-# --- ssh access for lidless -----------------------------------------------------
+# --- ssh access for the service user ----------------------------------------
 if [ -n "$PUBKEY" ]; then
-  mkdir -p $QH/.ssh && touch $QH/.ssh/authorized_keys
-  grep -qxF "$PUBKEY" $QH/.ssh/authorized_keys || printf '%s\n' "$PUBKEY" >> $QH/.ssh/authorized_keys
-  chown -R lidless:lidless $QH/.ssh && chmod 700 $QH/.ssh && chmod 600 $QH/.ssh/authorized_keys
-  step qkey ok "authorized_keys for lidless"
+  mkdir -p "$QH/.ssh" && touch "$QH/.ssh/authorized_keys"
+  grep -qxF "$PUBKEY" "$QH/.ssh/authorized_keys" || printf '%s\n' "$PUBKEY" >> "$QH/.ssh/authorized_keys"
+  chown -R $SVC:$SVC "$QH/.ssh" && chmod 700 "$QH/.ssh" && chmod 600 "$QH/.ssh/authorized_keys"
+  step qkey ok "authorized_keys for $SVC"
 else
   step qkey fail "no public key"
 fi
 
-# --- sudoers: sudo-free `lidless upgrade` ----------------------------------------
-cat > "$LOG/sudoers" <<'SUDOERS'
-lidless ALL=(root) NOPASSWD: /usr/bin/install -m 0755 /home/arduino/lidless/.lidless/lidless-upgrade /usr/local/bin/lidless, /usr/bin/systemctl restart lidless
+# --- sudoers: self-upgrade only ---------------------------------------------
+cat > "$LOG/sudoers" <<SUDOERS
+$SVC ALL=(root) NOPASSWD: /usr/bin/install -m 0755 $DATA/lidless-upgrade /usr/local/bin/lidless, /usr/bin/systemctl restart lidless
 SUDOERS
-if visudo -cf "$LOG/sudoers" >"$LOG/visudo" 2>&1 && install -m 0440 -o root -g root "$LOG/sudoers" /etc/sudoers.d/q; then
-  step sudoers ok "lidless upgrade rule"
+if visudo -cf "$LOG/sudoers" >"$LOG/visudo" 2>&1 && install -m 0440 -o root -g root "$LOG/sudoers" /etc/sudoers.d/lidless; then
+  step sudoers ok "self-upgrade rule"
 else
   step sudoers fail "$(oneline <"$LOG/visudo")"
 fi
 
-# --- claude code (as lidless) ---------------------------------------------------
+# --- claude code (as the service user) ----------------------------------------
 if [ -x "$QBIN" ]; then
   step claude skip "$(asq "$QBIN" --version 2>/dev/null | head -1)"
 else
@@ -100,66 +126,60 @@ else
 fi
 
 # --- claude settings ------------------------------------------------------
-mkdir -p $QH/.claude
-merge_json $QH/.claude.json '{"hasCompletedOnboarding":true}'
+mkdir -p "$QH/.claude"
+merge_json "$QH/.claude.json" '{"hasCompletedOnboarding":true}'
 if asq bwrap --ro-bind / / --dev /dev --proc /proc true >/dev/null 2>&1; then
-  merge_json $QH/.claude/settings.json '{"env":{"DISABLE_AUTOUPDATER":"1"},"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false,"filesystem":{"allowWrite":["/home/arduino/lidless/.lidless/mirrors","/home/arduino/lidless/.cache","/home/arduino/lidless/go"]},"network":{"allowedDomains":["*"]}}}'
+  merge_json "$QH/.claude/settings.json" '{"env":{"DISABLE_AUTOUPDATER":"1"},"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false,"filesystem":{"allowWrite":["'"$DATA"'/mirrors","'"$QH"'/.cache","'"$QH"'/go"]},"network":{"allowedDomains":["*"]}}}'
   # Headless tasks have nobody to approve a network prompt, and they may deploy anywhere
   # (vercel, wrangler, npm publish): the filesystem stays sandboxed, the network is open.
-  step sandbox ok "bwrap sandbox enabled (filesystem sandboxed, network open)"
+  step sandbox ok "filesystem sandboxed, network open"
 else
-  merge_json $QH/.claude/settings.json '{"env":{"DISABLE_AUTOUPDATER":"1"}}'
-  step sandbox skip "bwrap unavailable"
+  merge_json "$QH/.claude/settings.json" '{"env":{"DISABLE_AUTOUPDATER":"1"}}'
+  step sandbox skip "bwrap unavailable on this kernel: tasks run unsandboxed"
 fi
-chown -R lidless:lidless $QH/.claude $QH/.claude.json
+chown -R $SVC:$SVC "$QH/.claude" "$QH/.claude.json"
 
-# --- go toolchain (as lidless): tasks build Go projects, and the board rebuilds lidless itself ---
+# --- go toolchain: tasks build Go projects, and the board rebuilds lidless itself ---
 GOV=go1.24.13
-if asq test -x $QH/.local/go/bin/go; then
-  step go skip "$(asq $QH/.local/go/bin/go version | cut -d' ' -f3)"
-elif asq bash -c "mkdir -p $QH/.local/bin && cd $QH/.local && curl -fsSL https://go.dev/dl/$GOV.linux-arm64.tar.gz | tar xz && ln -sf $QH/.local/go/bin/go $QH/.local/go/bin/gofmt $QH/.local/bin/" >"$LOG/go" 2>&1; then
-  step go ok "$GOV in ~lidless/.local/go"
+if asq test -x "$QH/.local/go/bin/go"; then
+  step go skip "$(asq "$QH/.local/go/bin/go" version | cut -d' ' -f3)"
+elif [ -z "$GOARCH" ]; then
+  step go skip "no Go build for $(uname -m)"
+elif asq bash -c "mkdir -p '$QH/.local/bin' && cd '$QH/.local' && curl -fsSL https://go.dev/dl/$GOV.linux-$GOARCH.tar.gz | tar xz && ln -sf '$QH/.local/go/bin/go' '$QH/.local/go/bin/gofmt' '$QH/.local/bin/'" >"$LOG/go" 2>&1; then
+  step go ok "$GOV in ~$SVC/.local/go"
 else
   step go fail "$(tail -c 300 "$LOG/go" | oneline)"
 fi
 
-# --- git identity ---------------------------------------------------------
-asq git config --global user.name "lidless agent"
-asq git config --global user.email "lidless@${HOSTN}.local"
-step git ok "lidless agent <lidless@${HOSTN}.local>"
-
-# --- daemon config --------------------------------------------------------
-mkdir -p $QH/.lidless && chown lidless:lidless $QH/.lidless && chmod 700 $QH/.lidless
-CFG=$QH/.lidless/config.json
-if [ -n "$NTFY_TOPIC" ]; then
-  if [ ! -f "$CFG" ]; then
-    printf '{"ntfy_topic": "%s", "max_concurrent": 2}\n' "$NTFY_TOPIC" > "$CFG"
-    step config ok "ntfy topic set"
-  elif command -v python3 >/dev/null 2>&1; then
-    NT="$NTFY_TOPIC" python3 -I - "$CFG" <<'PY'
-import json, os, sys
-p = sys.argv[1]
-try:
-    d = json.load(open(p))
-except Exception:
-    d = {}
-d["ntfy_topic"] = os.environ["NT"]
-d.setdefault("max_concurrent", 2)
-json.dump(d, open(p, "w"), indent=2)
-PY
-    step config ok "ntfy topic merged"
-  else
-    step config skip "config.json exists (no python3 to merge)"
-  fi
-  chown lidless:lidless "$CFG"; chmod 600 "$CFG"
+# --- git identity (lidless auth push replaces it with yours) -----------------
+if [ -z "$(asq git config --global user.email 2>/dev/null)" ]; then
+  asq git config --global user.name "lidless agent"
+  asq git config --global user.email "lidless@${HOSTN}.local"
+  step git ok "lidless agent <lidless@${HOSTN}.local>"
+else
+  step git skip "$(asq git config --global user.name) <$(asq git config --global user.email)>"
 fi
 
-# --- swap -----------------------------------------------------------------
-SW=/home/arduino/swapfile
+# --- daemon config --------------------------------------------------------
+mkdir -p "$DATA" && chown $SVC:$SVC "$DATA" && chmod 700 "$DATA"
+if [ -n "$NTFY_TOPIC" ]; then
+  merge_json "$DATA/config.json" '{"ntfy_topic":"'"$NTFY_TOPIC"'"}'
+  chown $SVC:$SVC "$DATA/config.json"; chmod 600 "$DATA/config.json"
+  step config ok "ntfy topic set"
+fi
+
+# --- swap: 4 GB boards need it for builds -------------------------------------
+SWAPMB=$(awk '/^SwapTotal:/ {print int($2/1024)}' /proc/meminfo)
+MEMMB=$(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo)
+if [ $UNOQ = 1 ]; then SW=/home/arduino/swapfile; else SW=/swapfile; fi
 if [ -e "$SW" ]; then
   swapon --noheadings --show=NAME 2>/dev/null | grep -qx "$SW" || swapon -p 10 "$SW" 2>/dev/null
   grep -qF "$SW" /etc/fstab || echo "$SW none swap sw,pri=10 0 0" >> /etc/fstab
-  step swap skip "4G swapfile present"
+  step swap skip "swapfile present"
+elif [ "$MEMMB" -ge 7000 ] || [ "$SWAPMB" -ge 3000 ]; then
+  step swap skip "${MEMMB} MB RAM, ${SWAPMB} MB swap: enough"
+elif [ "$(df -Pm "$(dirname "$SW")" | awk 'NR==2 {print $4}')" -lt 8000 ]; then
+  step swap skip "less than 8 GB free for a swapfile"
 else
   if fallocate -l 4G "$SW" >"$LOG/swap" 2>&1 && chmod 600 "$SW" && mkswap "$SW" >>"$LOG/swap" 2>&1 && swapon -p 10 "$SW" >>"$LOG/swap" 2>&1; then
     grep -qF "$SW" /etc/fstab || echo "$SW none swap sw,pri=10 0 0" >> /etc/fstab
@@ -169,13 +189,30 @@ else
   fi
 fi
 
-# --- ssh + avahi ----------------------------------------------------------
-if systemctl enable --now ssh avahi-daemon >"$LOG/svc" 2>&1; then step services ok "ssh, avahi-daemon"; else step services fail "$(oneline <"$LOG/svc")"; fi
+# --- ssh + mDNS -------------------------------------------------------------
+SV=ssh; systemctl list-unit-files ssh.service >/dev/null 2>&1 || SV=sshd
+systemctl list-unit-files avahi-daemon.service >/dev/null 2>&1 && SV="$SV avahi-daemon"
+if systemctl enable --now $SV >"$LOG/svc" 2>&1; then step services ok "$SV"; else step services fail "$(oneline <"$LOG/svc")"; fi
+
+# --- UNO Q: run headless ----------------------------------------------------
+# The desktop and Arduino App Lab use RAM the agent needs. Re-enable with
+# `systemctl set-default graphical.target` / `systemctl enable --now <unit>`.
+if [ $UNOQ = 1 ]; then
+  off=""
+  if [ "$(systemctl get-default 2>/dev/null)" = graphical.target ]; then
+    systemctl set-default multi-user.target >/dev/null 2>&1 && off="$off desktop"
+  fi
+  for u in $(systemctl list-unit-files --type=service --no-legend 'arduino-app*' 2>/dev/null | awk '$2=="enabled" {print $1}'); do
+    systemctl disable --now "$u" >/dev/null 2>&1 && off="$off $u"
+  done
+  if [ -n "$off" ]; then step headless ok "off:$off"; else step headless skip "already headless"; fi
+fi
 
 # --- wifi: headless-safe --------------------------------------------------
 # NetworkManager blocks a profile after 4 failed joins (an AP can deny association right
 # after a cold boot), leaving a wall-powered board offline for good. Retry forever and keep
-# power save off. The daemon's netwatch loop re-activates Wi-Fi if it still stays down.
+# power save off (it cuts throughput ~15x on some boards). The daemon's netwatch loop
+# re-activates Wi-Fi if it still stays down.
 if command -v nmcli >/dev/null 2>&1; then
   n=0
   while IFS=: read -r name type; do
@@ -184,11 +221,10 @@ if command -v nmcli >/dev/null 2>&1; then
   done < <(nmcli -t -f NAME,TYPE connection show 2>/dev/null)
   step wifi ok "$n profile(s): retry forever, power save off"
 else
-  step wifi skip "no nmcli"
+  step wifi skip "no NetworkManager"
 fi
 
-# --- tailscale ------------------------------------------------------------
-{{- if .Tailscale}}
+# --- tailscale: reach the board from anywhere, https for the phone page -------
 if ! command -v tailscale >/dev/null 2>&1; then
   if curl -fsSL https://tailscale.com/install.sh 2>"$LOG/ts" | sh >>"$LOG/ts" 2>&1; then :; else step tailscale fail "install: $(tail -c 300 "$LOG/ts" | oneline)"; fi
 fi
@@ -199,31 +235,32 @@ if command -v tailscale >/dev/null 2>&1; then
     step tailscale ok "$TSIP"
   else
     : > /run/lidless-tailscale.log
-    setsid nohup tailscale up --ssh=false --hostname="$HOSTN" >/run/lidless-tailscale.log 2>&1 </dev/null &
+    KEYARG=""
+{{- if .TSAuthKey}}
+    umask 077; cat > /run/lidless-ts.key <<'TSKEY'
+{{.TSAuthKey}}
+TSKEY
+    umask 022; KEYARG="--auth-key=file:/run/lidless-ts.key"
+{{- end}}
+    setsid nohup tailscale up --ssh=false --hostname="$HOSTN" $KEYARG >/run/lidless-tailscale.log 2>&1 </dev/null &
     URL=""
-    for i in $(seq 1 30); do
+    for i in $(seq 1 60); do
+      TSIP=$(tailscale ip -4 2>/dev/null | head -1)
+      [ -n "$TSIP" ] && break
       URL=$(grep -o 'https://login.tailscale.com/[^ ]*' /run/lidless-tailscale.log | head -1)
       [ -n "$URL" ] && break
       sleep 0.5
     done
-    if [ -n "$URL" ]; then step tailscale url "$URL"; else step tailscale fail "no login URL emitted: $(oneline </run/lidless-tailscale.log)"; fi
+    rm -f /run/lidless-ts.key
+    if [ -n "$TSIP" ]; then step tailscale ok "$TSIP"
+    elif [ -n "$URL" ]; then step tailscale url "$URL"
+    else step tailscale fail "no login URL: $(oneline </run/lidless-tailscale.log)"; fi
   fi
-fi
-{{- else}}
-if command -v tailscale >/dev/null 2>&1; then
-  TSIP=$(tailscale ip -4 2>/dev/null | head -1)
-  [ -n "$TSIP" ] && step tailscale ok "$TSIP"
-fi
-{{- end}}
-
-# --- https for the phone page ---------------------------------------------
-# lets the lidless daemon fetch a Tailscale certificate for https://<board>.<tailnet>.ts.net
-# (web push needs https); the tailnet must also have HTTPS certificates enabled
-if command -v tailscale >/dev/null 2>&1; then
-  if tailscale set --operator=lidless >"$LOG/tsop" 2>&1; then
-    step https ok "lidless may fetch Tailscale certificates"
+  # lets the daemon fetch a certificate for https://<board>.<tailnet>.ts.net (web push needs https)
+  if tailscale set --operator=$SVC >"$LOG/tsop" 2>&1; then
+    step https ok "$SVC may fetch Tailscale certificates"
   else
-    step https skip "tailscale set --operator=lidless: $(oneline <"$LOG/tsop")"
+    step https skip "tailscale set --operator=$SVC: $(oneline <"$LOG/tsop")"
   fi
 fi
 
@@ -235,32 +272,32 @@ After=network-online.target user@${QUID}.service
 Wants=network-online.target user@${QUID}.service
 
 [Service]
-User=lidless
+User=$SVC
 ExecStart=/usr/local/bin/lidless daemon
 EnvironmentFile=/etc/lidless/env
 Environment=XDG_RUNTIME_DIR=/run/user/${QUID}
 Restart=always
 RestartSec=3
-# lets the phone page listen on port 80 (http://<board>) as the unprivileged lidless user
+# lets the phone page listen on ports 80 and 443 as the unprivileged service user
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 
 [Install]
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
-if systemctl enable lidless >"$LOG/q" 2>&1 && systemctl restart lidless >>"$LOG/q" 2>&1; then
-  for i in $(seq 1 20); do [ -S $QH/.lidless/lidless.sock ] && break; sleep 0.5; done
-  if systemctl is-active --quiet lidless; then step service ok "lidless.service active"; else step service fail "lidless.service not active: $(journalctl -u lidless -n 3 --no-pager 2>/dev/null | oneline)"; fi
+if systemctl enable lidless >"$LOG/svc" 2>&1 && systemctl restart lidless >>"$LOG/svc" 2>&1; then
+  for i in $(seq 1 20); do [ -S "$DATA/lidless.sock" ] && break; sleep 0.5; done
+  if systemctl is-active --quiet lidless; then step service ok "lidless.service active"; else step service fail "not active: $(journalctl -u lidless -n 3 --no-pager 2>/dev/null | oneline)"; fi
 else
-  step service fail "$(oneline <"$LOG/q")"
+  step service fail "$(oneline <"$LOG/svc")"
 fi
 {{- if .Smoke}}
 
 # --- smoke test -----------------------------------------------------------
 set -a; . /etc/lidless/env; set +a
-cd $QH
-OUT=$(timeout 90 sudo -u lidless -H --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,ANTHROPIC_API_KEY,DISABLE_AUTOUPDATER \
-  $QBIN -p "Reply with exactly: pong" --output-format json </dev/null 2>"$LOG/smoke.err")
+cd "$QH"
+OUT=$(timeout 90 sudo -u $SVC -H --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,ANTHROPIC_API_KEY,DISABLE_AUTOUPDATER \
+  "$QBIN" -p "Reply with exactly: pong" --output-format json </dev/null 2>"$LOG/smoke.err")
 RC=$?
 if [ $RC -eq 124 ]; then
   step smoke fail "timeout 90s"

@@ -16,16 +16,10 @@ import (
 	"github.com/your-org/lidless/internal/proto"
 )
 
-// BoardHome is the daemon user's home on the board.
-const BoardHome = "/home/arduino/lidless"
-
-// BoardDataDir is $HOME/.q for the daemon user.
-const BoardDataDir = BoardHome + "/.q"
-
 type Config struct {
 	Host      string `json:"host"`       // e.g. uno-q.local, raspberrypi.local or 100.x.y.z
 	User      string `json:"user"`       // daemon user, "lidless"
-	AdminUser string `json:"admin_user"` // "arduino"
+	AdminUser string `json:"admin_user"` // e.g. "arduino" on an UNO Q, "pi" on a Raspberry Pi
 	NtfyTopic string `json:"ntfy_topic,omitempty"`
 	WebURL    string `json:"web_url,omitempty"`
 }
@@ -101,7 +95,8 @@ func GitSSHCommand() string {
 
 // MirrorURL returns the git URL of a project's bare mirror on the board.
 func (c *Config) MirrorURL(project string) string {
-	return fmt.Sprintf("ssh://%s@%s%s/mirrors/%s.git", c.User, c.Host, BoardDataDir, project)
+	// "/~/" is the service user's home (git expands it), wherever the board put it
+	return fmt.Sprintf("ssh://%s@%s/~/%s/mirrors/%s.git", c.User, c.Host, proto.DataDirName, project)
 }
 
 // Stream sends req to the board daemon and calls fn for each response frame.

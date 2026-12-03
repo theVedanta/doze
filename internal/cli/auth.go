@@ -111,10 +111,8 @@ func cmdAuthPush(args []string) error {
 
 	// 1. credentials
 	if isGH {
-		script := `command -v gh >/dev/null || { echo "gh is not installed on the board" >&2; exit 127; }; ` +
-			`gh auth login --with-token --hostname github.com && gh auth setup-git --hostname github.com`
-		if out, err := boardRun(cfg, script, token+"\n"); err != nil {
-			return fmt.Errorf("board gh login failed: %s", firstNonEmptyStr(out, err.Error()))
+		if err := ghLogin(cfg, token); err != nil {
+			return err
 		}
 		fmt.Println("✓ gh logged in on the board; git credential helper set up")
 	} else {
@@ -134,11 +132,8 @@ func cmdAuthPush(args []string) error {
 	if name == "" || email == "" {
 		fmt.Fprintln(os.Stderr, paint(color, cYellow, "warning: laptop has no global git user.name/user.email; board commits stay authored by \"lidless agent\""))
 	} else {
-		script := `IFS= read -r n; IFS= read -r e; git config --global user.name "$n" && git config --global user.email "$e" || exit 1; ` +
-			`if command -v jj >/dev/null 2>&1; then jj config set --user user.name "$n" && jj config set --user user.email "$e" || exit 1; ` +
-			`[ "$(jj config get git.subprocess 2>/dev/null)" = false ] && jj config set --user git.subprocess true; fi; true`
-		if out, err := boardRun(cfg, script, name+"\n"+email+"\n"); err != nil {
-			return fmt.Errorf("setting identity on the board failed: %s", firstNonEmptyStr(out, err.Error()))
+		if err := pushIdentity(cfg, name, email); err != nil {
+			return err
 		}
 		fmt.Printf("✓ git and jj identity on the board: %s <%s>\n", name, email)
 	}
@@ -171,6 +166,47 @@ func cmdAuthPush(args []string) error {
 		}
 	}
 	return nil
+}
+
+// ghLogin logs the board's gh in with token (stdin only) and makes git use it.
+func ghLogin(cfg *remote.Config, token string) error {
+	script := `command -v gh >/dev/null || { echo "gh is not installed on the board" >&2; exit 127; }; ` +
+		`gh auth login --with-token --hostname github.com && gh auth setup-git --hostname github.com`
+	if out, err := boardRun(cfg, script, token+"\n"); err != nil {
+		return fmt.Errorf("board gh login failed: %s", firstNonEmptyStr(out, err.Error()))
+	}
+	return nil
+}
+
+// pushIdentity sets the board's git (and jj) author to name <email>.
+func pushIdentity(cfg *remote.Config, name, email string) error {
+	script := `IFS= read -r n; IFS= read -r e; git config --global user.name "$n" && git config --global user.email "$e" || exit 1; ` +
+		`if command -v jj >/dev/null 2>&1; then jj config set --user user.name "$n" && jj config set --user user.email "$e" || exit 1; ` +
+		`[ "$(jj config get git.subprocess 2>/dev/null)" = false ] && jj config set --user git.subprocess true; fi; true`
+	if out, err := boardRun(cfg, script, name+"\n"+email+"\n"); err != nil {
+		return fmt.Errorf("setting identity on the board failed: %s", firstNonEmptyStr(out, err.Error()))
+	}
+	return nil
+}
+
+// setupGitHub is setup's GitHub hook: gh login with the laptop's token, plus the laptop's
+// git identity when it has one. Returns the GitHub login the board now acts as.
+func setupGitHub(cfg *remote.Config, token string) (string, error) {
+	if err := ghLogin(cfg, token); err != nil {
+		return "", err
+	}
+	name, _ := git("", nil, "config", "--global", "user.name")
+	email, _ := git("", nil, "config", "--global", "user.email")
+	if name != "" && email != "" {
+		if err := pushIdentity(cfg, name, email); err != nil {
+			return "", err
+		}
+	}
+	login, err := boardRun(cfg, `gh api user --jq .login`, "")
+	if err != nil || login == "" {
+		return "your GitHub account", nil
+	}
+	return firstLine(login), nil
 }
 
 func cmdAuthLogin() error {

@@ -60,7 +60,7 @@ func (u *ui) skip(name, note string) {
 	if note != "" {
 		note = " (" + note + ")"
 	}
-	u.line(u.paint("2", "· "+name+" skipped"+note))
+	u.line(u.paint("2", "· "+name+note))
 }
 
 func (u *ui) fail(name, reason, hint string) {
@@ -73,3 +73,10 @@ func (u *ui) fail(name, reason, hint string) {
 }
 
 func (u *ui) info(s string) { u.line("  " + s) }
+
+// Reporter methods, for the laptop-side hooks.
+
+func (u *ui) Start(name string)             { u.start(name) }
+func (u *ui) OK(name, detail string)        { u.ok(name, detail) }
+func (u *ui) Skip(name, note string)        { u.skip(name, note) }
+func (u *ui) Fail(name, reason, fix string) { u.fail(name, reason, fix) }

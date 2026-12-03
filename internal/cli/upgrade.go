@@ -14,7 +14,8 @@ import (
 )
 
 const (
-	boardUpgradePath = remote.BoardDataDir + "/lidless-upgrade"
+	// $HOME expands on the board, so the path matches the sudoers rule written by setup
+	boardUpgradePath = "$HOME/" + proto.DataDirName + "/lidless-upgrade"
 	upgradeCmd       = "sudo -n /usr/bin/install -m 0755 " + boardUpgradePath + " /usr/local/bin/lidless && sudo -n /usr/bin/systemctl restart lidless"
 	noSudoRuleMsg    = "board needs the upgrade rule once: run `lidless setup` (asks the sudo password), then `lidless upgrade` works without it"
 )
@@ -36,7 +37,7 @@ func boardVersion(cfg *remote.Config) string {
 
 func cmdUpgrade(args []string) error {
 	fs := flag.NewFlagSet("upgrade", flag.ContinueOnError)
-	binary := fs.String("binary", "", "linux/arm64 lidless binary to upload")
+	binary := fs.String("binary", "", "linux lidless binary to upload")
 	if _, err := parseFlags(fs, args); err != nil {
 		return err
 	}
@@ -44,9 +45,13 @@ func cmdUpgrade(args []string) error {
 	if err != nil {
 		return err
 	}
-	bin, err := setup.FindLinuxBinary(*binary)
+	arch := "arm64"
+	if out, err := remote.SSH(cfg.User, cfg.Host, false, "uname -m").Output(); err == nil && strings.TrimSpace(string(out)) == "x86_64" {
+		arch = "amd64"
+	}
+	bin, err := setup.FindLinuxBinary(*binary, arch)
 	if err != nil {
-		return fmt.Errorf("%v: run `make dist`, or pass --binary dist/lidless-linux-arm64", err)
+		return fmt.Errorf("%v (or pass --binary dist/lidless-linux-%s)", err, arch)
 	}
 	sum, err := setup.FileSHA(bin)
 	if err != nil {
@@ -59,7 +64,7 @@ func cmdUpgrade(args []string) error {
 	}
 	before := boardVersion(cfg)
 
-	args2 := append(remote.SSHOpts(), bin, cfg.User+"@"+cfg.Host+":"+boardUpgradePath)
+	args2 := append(remote.SSHOpts(), bin, cfg.User+"@"+cfg.Host+":"+proto.DataDirName+"/lidless-upgrade")
 	if o, err := exec.Command("scp", args2...).CombinedOutput(); err != nil {
 		return fmt.Errorf("upload: %s", firstErrLine(string(o), err))
 	}

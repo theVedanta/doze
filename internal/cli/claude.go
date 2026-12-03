@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,6 +33,16 @@ var qBinary = func() (string, error) {
 		p = r
 	}
 	return p, nil
+}
+
+// claudeOut receives claudeInstall's progress lines (io.Discard inside setup).
+var claudeOut io.Writer = os.Stdout
+
+// setupClaudeInstall is setup's quiet variant of `lidless claude install`.
+func setupClaudeInstall() error {
+	claudeOut = io.Discard
+	defer func() { claudeOut = os.Stdout }()
+	return claudeInstall()
 }
 
 // claudeRun runs the `claude` CLI (overridable in tests).
@@ -330,7 +341,7 @@ func claudeInstall() error {
 		if out, err := claudeRun("mcp", "add", "--scope", "user", "lidless", "--", q, "mcp"); err != nil {
 			problems = append(problems, "MCP: claude mcp add failed: "+out)
 		} else {
-			fmt.Println("✓ MCP server lidless registered (user scope)")
+			fmt.Fprintln(claudeOut, "✓ MCP server lidless registered (user scope)")
 		}
 	}
 
@@ -339,14 +350,14 @@ func claudeInstall() error {
 	if err := os.WriteFile(skill, []byte(skillText), 0o644); err != nil {
 		return err
 	}
-	fmt.Println("✓ skill", skill)
+	fmt.Fprintln(claudeOut, "✓ skill", skill)
 
 	// 3. CLAUDE.md block
 	md := filepath.Join(ch, "CLAUDE.md")
 	if err := os.WriteFile(md, []byte(upsertBlock(readFileOr(md))), 0o644); err != nil {
 		return err
 	}
-	fmt.Println("✓ CLAUDE.md block", md)
+	fmt.Fprintln(claudeOut, "✓ CLAUDE.md block", md)
 
 	// 4. hooks + permission
 	sp := filepath.Join(ch, "settings.json")
@@ -363,16 +374,19 @@ func claudeInstall() error {
 		if err := writeSettings(sp, st); err != nil {
 			problems = append(problems, "hook: "+err.Error())
 		} else {
-			fmt.Println("✓ hooks in", sp, "(digest on start, board-mode guard on prompts and edits; q MCP tools allowed)")
+			fmt.Fprintln(claudeOut, "✓ hooks in", sp, "(digest on start, board-mode guard on prompts and edits; lidless MCP tools allowed)")
 		}
 	}
 	if len(problems) > 0 {
 		for _, p := range problems {
+			if claudeOut == io.Discard {
+				return errors.New(strings.Join(problems, "; "))
+			}
 			fmt.Fprintln(os.Stderr, "✗ "+p)
 		}
 		return ErrSilent
 	}
-	fmt.Println("restart Claude Code to load the MCP server and skill")
+	fmt.Fprintln(claudeOut, "restart Claude Code to load the MCP server and skill")
 	return nil
 }
 
