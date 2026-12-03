@@ -140,6 +140,13 @@ func (d *Daemon) status() proto.Status {
 	s.QueuePaused, s.PauseReason = d.pauseState()
 	s.WebURL, _ = d.webURL.Load().(string)
 	s.HTTPSError = d.httpsError()
+	s.PushDevices = d.st.PushSubCount()
+	switch {
+	case os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "":
+		s.ClaudeAuth = "oauth"
+	case os.Getenv("ANTHROPIC_API_KEY") != "":
+		s.ClaudeAuth = "api_key"
+	}
 	return s
 }
 

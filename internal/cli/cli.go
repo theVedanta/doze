@@ -53,6 +53,8 @@ func Main(args []string) error {
 		return cmdProjects(rest)
 	case "status":
 		return cmdStatus()
+	case "doctor":
+		return cmdDoctor(rest)
 	case "gc":
 		return cmdGC(rest)
 	case "preview":

@@ -122,6 +122,7 @@ usage:
   lidless projects ls               list projects
   lidless projects set <p> k=v..    publish=pr|push|off, preview=<cmd>, origin=<url>
   lidless auth push|login|status    give the board your GitHub login and git identity
+  lidless doctor                    check every piece end to end and print fixes
   lidless status                    board health, disk free, biggest projects
   lidless gc [--dry-run] [--log]    free board disk now (LRU eviction); --log shows history
   lidless schedule add|ls|rm        recurring tasks: add <project> "<cron>" "<prompt>"

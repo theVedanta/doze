@@ -269,6 +269,8 @@ type Status struct {
 	Uptime        string  `json:"uptime"`
 	WebURL        string  `json:"web_url,omitempty"`
 	HTTPSError    string  `json:"https_error,omitempty"` // why the page is http-only (no push)
+	ClaudeAuth    string  `json:"claude_auth,omitempty"` // "oauth", "api_key" or "" (no credentials)
+	PushDevices   int     `json:"push_devices"`          // phones/browsers subscribed to Web Push
 
 	// guardrails: the dispatcher is holding the queue (budget, thermal, claude update)
 	QueuePaused bool   `json:"queue_paused,omitempty"`
