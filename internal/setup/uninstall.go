@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 // uninstallScript runs as root on the board. It removes what bootstrap added for lidless

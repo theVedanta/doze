@@ -1,5 +1,5 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -s -w -X github.com/your-org/lidless/internal/proto.Version=$(VERSION)
+LDFLAGS := -s -w -X github.com/theVedanta/lidless/internal/proto.Version=$(VERSION)
 TARGETS := darwin-amd64 darwin-arm64 linux-amd64 linux-arm64
 
 .PHONY: dist test lint install

@@ -4,7 +4,7 @@
 
 Report privately through GitHub Security Advisories: use "Report a
 vulnerability" on the Security tab of
-https://github.com/your-org/lidless. Please do not open public issues for
+https://github.com/theVedanta/lidless. Please do not open public issues for
 security problems.
 
 ## What the board can access

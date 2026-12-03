@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 // cmdPreview is `lidless preview <id> [--stop]`: serve the task's worktree on the board's

@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 // BoardInfo is GET /api/board: proto.Status plus what the phone's Board page shows.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 var prURLRe = regexp.MustCompile(`https?://[^\s]+/pull/\d+`)

@@ -20,7 +20,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 // Reporter is the checklist the laptop-side hooks print to.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 var branchPrefixRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)

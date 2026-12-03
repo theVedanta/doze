@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 func writeFiles(t *testing.T, files map[string]string) string {

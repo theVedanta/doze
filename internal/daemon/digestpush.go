@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 const digestWindow = 3 * time.Hour // a missed morning push is still sent this long after

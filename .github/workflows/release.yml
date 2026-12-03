@@ -11,8 +11,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
       - name: test
@@ -24,7 +24,7 @@ jobs:
           for goos in darwin linux; do
             for goarch in amd64 arm64; do
               CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath \
-                -ldflags "-s -w -X github.com/your-org/lidless/internal/proto.Version=${GITHUB_REF_NAME}" \
+                -ldflags "-s -w -X github.com/theVedanta/lidless/internal/proto.Version=${GITHUB_REF_NAME}" \
                 -o "dist/lidless-${goos}-${goarch}" ./cmd/lidless
             done
           done

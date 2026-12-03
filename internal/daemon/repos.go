@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 // GitHub repos the board's gh login can see, so the phone can start a task on any of

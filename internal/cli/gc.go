@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 // cmdGC is `lidless gc [--dry-run] [--log]`: free board disk now, preview the plan, or show history.

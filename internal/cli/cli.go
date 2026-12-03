@@ -13,8 +13,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/your-org/lidless/internal/proto"
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 // ErrSilent makes the process exit 1 without printing anything more (the reason was

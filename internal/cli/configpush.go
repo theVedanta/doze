@@ -13,8 +13,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/your-org/lidless/internal/daemon"
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/daemon"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 const boardClaude = "$HOME/.local/bin/claude"

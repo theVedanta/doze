@@ -21,4 +21,4 @@ uses [Semantic Versioning](https://semver.org/).
 ### Changed
 - Renamed the project from q to lidless.
 
-[Unreleased]: https://github.com/your-org/lidless/commits/main
+[Unreleased]: https://github.com/theVedanta/lidless/commits/main

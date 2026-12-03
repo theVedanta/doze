@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/your-org/lidless/internal/web"
+	"github.com/theVedanta/lidless/internal/web"
 )
 
 type pushState struct {
@@ -49,7 +49,7 @@ func (d *Daemon) pushContact() string {
 	if u := d.webBase(); strings.HasPrefix(u, "https://") {
 		return u
 	}
-	return "https://github.com/your-org/lidless"
+	return "https://github.com/theVedanta/lidless"
 }
 
 // send is the one notifier: Web Push to every subscribed device, plus ntfy when a

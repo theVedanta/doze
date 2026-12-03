@@ -12,7 +12,7 @@ lidless turns a small always-on Linux board (an Arduino UNO Q, a Raspberry Pi 5,
 ## Quickstart
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/your-org/lidless/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/theVedanta/lidless/main/install.sh | sh
 lidless setup        # with the board plugged in over USB-C
 ```
 

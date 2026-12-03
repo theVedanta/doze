@@ -4,7 +4,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/your-org/lidless/internal/setup"
+	"github.com/theVedanta/lidless/internal/setup"
 )
 
 // cmdSetup is `lidless setup`: the board part lives in package setup; the laptop-side

@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/your-org/lidless/internal/proto"
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 // offlineWrap turns "could not reach the board" into "board offline; last seen <time>".

@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 const appendPrompt = "You are running unattended in a throwaway git worktree on branch %s. When finished, `git add -A && git commit` your work with a conventional-commit message. This worktree is plain git (no .jj). Use git to commit here even if your global instructions prefer jj; do not run jj init. " +

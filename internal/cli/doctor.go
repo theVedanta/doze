@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/your-org/lidless/internal/proto"
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 // claudeLaptop is the laptop's Claude Code integration state.

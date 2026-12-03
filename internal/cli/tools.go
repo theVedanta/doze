@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/your-org/lidless/internal/remote"
-	"github.com/your-org/lidless/internal/setup"
+	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/setup"
 )
 
 // boardEnv is prepended to every tool command run on the board: user-level installs

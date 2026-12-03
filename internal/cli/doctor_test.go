@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/your-org/lidless/internal/proto"
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 func TestHTTPSFix(t *testing.T) {

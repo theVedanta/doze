@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 const selfUpgradeName = "lidless-upgrade" // matches the sudoers rule written by bootstrap
@@ -96,7 +96,7 @@ func (d *Daemon) selfUpdate(ctx context.Context, force bool) (SelfUpdateResult, 
 	bctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(bctx, goBin, "build", "-trimpath",
-		"-ldflags", "-s -w -X github.com/your-org/lidless/internal/proto.Version="+sha,
+		"-ldflags", "-s -w -X github.com/theVedanta/lidless/internal/proto.Version="+sha,
 		"-o", out+".new", "./cmd/lidless")
 	cmd.Dir = src
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "PATH="+taskPath())

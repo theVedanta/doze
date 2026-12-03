@@ -1,4 +1,4 @@
-module github.com/your-org/lidless
+module github.com/theVedanta/lidless
 
 go 1.24.1
 

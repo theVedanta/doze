@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
-	"github.com/your-org/lidless/internal/web"
+	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/web"
 )
 
 func (d *Daemon) webHandler() http.Handler {

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 // The UNO Q shows up over USB-C as an adb device. adb is the only thing setup needs from

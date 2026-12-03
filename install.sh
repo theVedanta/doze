@@ -1,10 +1,10 @@
 #!/bin/sh
 # Install the lidless CLI.
-#   curl -fsSL https://raw.githubusercontent.com/your-org/lidless/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/theVedanta/lidless/main/install.sh | sh
 # Env: LIDLESS_VERSION (default: latest), LIDLESS_INSTALL_DIR (default: ~/.local/bin)
 set -eu
 
-REPO="your-org/lidless"
+REPO="theVedanta/lidless"
 
 die() {
 	echo "install.sh: $*" >&2

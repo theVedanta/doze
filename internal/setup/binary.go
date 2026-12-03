@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
-	"github.com/your-org/lidless/internal/remote"
+	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/remote"
 )
 
 // boardArch maps `uname -m` to a Go arch ("" if unsupported).

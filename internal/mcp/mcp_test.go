@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/your-org/lidless/internal/cli"
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/cli"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 type fakeBoard struct {

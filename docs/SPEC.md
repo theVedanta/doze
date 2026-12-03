@@ -1,6 +1,6 @@
 # lidless — internal build spec (contract for all packages)
 
-Module: `github.com/your-org/lidless`. Go 1.24. Single binary `cmd/lidless`. No cgo (cross-compile darwin/linux × amd64/arm64).
+Module: `github.com/theVedanta/lidless`. Go 1.24. Single binary `cmd/lidless`. No cgo (cross-compile darwin/linux × amd64/arm64).
 Deps allowed: `modernc.org/sqlite`, `github.com/grandcat/zeroconf` (mDNS), `golang.org/x/term` (password prompt), `rsc.io/qr` (setup QR codes), stdlib otherwise.
 SSH is done by shelling out to the system `ssh`/`scp`/`git` (no Go SSH lib) — it reuses the user's agent/keys/known_hosts.
 

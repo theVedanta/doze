@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 const scheduleUsage = `usage: lidless schedule add <project> "<cron>" "<prompt>"

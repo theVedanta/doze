@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 // updEnv is a temp HOME with fake claude versions, a symlink pointing at 1.0.0, a fake

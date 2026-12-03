@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/your-org/lidless/internal/cli"
-	"github.com/your-org/lidless/internal/daemon"
-	"github.com/your-org/lidless/internal/mcp"
+	"github.com/theVedanta/lidless/internal/cli"
+	"github.com/theVedanta/lidless/internal/daemon"
+	"github.com/theVedanta/lidless/internal/mcp"
 )
 
 func main() {

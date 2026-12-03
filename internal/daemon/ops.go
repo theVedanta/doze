@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 const b32 = "abcdefghijklmnopqrstuvwxyz234567"

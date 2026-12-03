@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 // Disk self-management (Stream B): LRU eviction of caches, worktrees, mirrors and old

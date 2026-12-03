@@ -296,11 +296,11 @@ type Route struct {
 	Reason     string  `json:"reason"`
 }
 
-// Version is set via -ldflags "-X github.com/your-org/lidless/internal/proto.Version=..."
+// Version is set via -ldflags "-X github.com/theVedanta/lidless/internal/proto.Version=..."
 var Version = "dev"
 
 // Repo is the GitHub owner/name releases are published under.
-const Repo = "your-org/lidless"
+const Repo = "theVedanta/lidless"
 
 // DataDirName under the daemon user's home.
 const DataDirName = ".lidless"

@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 var idRe = regexp.MustCompile(`^[a-z0-9]{3,16}$`)

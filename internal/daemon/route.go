@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 const routeSchema = `{"type":"object","properties":{"project":{"type":"string"},"confidence":{"type":"number"},"reason":{"type":"string"}},"required":["project","confidence","reason"]}`
