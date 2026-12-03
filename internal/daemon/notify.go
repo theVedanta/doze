@@ -155,7 +155,7 @@ func notifyMsg(t proto.Task, web string) (ntfyMsg, bool) {
 		Tags:     tag,
 		Priority: prio,
 		Click:    t.PRURL,
-		Group:    "q-" + t.ID,
+		Group:    "lidless-" + t.ID,
 	}
 	if m.Click == "" && web != "" {
 		m.Click = web + "/#" + t.ID
@@ -238,7 +238,7 @@ func (d *Daemon) backfillTitles() {
 			continue
 		}
 		first, _, _ := strings.Cut(out, "\n")
-		if strings.TrimSpace(first) == "" || strings.HasPrefix(first, "chore(q):") {
+		if strings.TrimSpace(first) == "" || strings.HasPrefix(first, "chore(lidless):") {
 			continue
 		}
 		title := proto.TitleFromCommit(first)

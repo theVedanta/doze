@@ -444,7 +444,7 @@ func (d *Daemon) evictWorktreeLocked(id string, allowNeedsInput bool) error {
 			if _, err := gitT(wt, "add", "-A"); err != nil {
 				return err
 			}
-			if _, err := gitT(wt, "commit", "-m", "chore(q): uncommitted changes from task "+id); err != nil {
+			if _, err := gitT(wt, "commit", "-m", "chore(lidless): uncommitted changes from task "+id); err != nil {
 				return fmt.Errorf("keeping uncommitted work: %w", err)
 			}
 		}

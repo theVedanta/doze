@@ -439,7 +439,7 @@ func (d *Daemon) finish(id string, rs *runState, hung bool, exitMsg string) {
 			log.Printf("finish %s: exclude: %v (skipping auto-commit)", id, exErr)
 		} else if out, _ := gitT(wt, "status", "--porcelain"); out != "" {
 			if _, err := gitT(wt, "add", "-A"); err == nil {
-				msg := []string{"commit", "-m", "chore(q): uncommitted changes from task " + id}
+				msg := []string{"commit", "-m", "chore(lidless): uncommitted changes from task " + id}
 				if d.config().trailerOn() {
 					msg = append(msg, "-m", agentTrailer)
 				}
@@ -452,7 +452,7 @@ func (d *Daemon) finish(id string, rs *runState, hung bool, exitMsg string) {
 			}
 			if commits > 0 {
 				if subj, err := gitT(wt, "log", "--reverse", "--format=%s", t.BaseSHA+"..HEAD"); err == nil {
-					if first, _, _ := strings.Cut(subj, "\n"); strings.TrimSpace(first) != "" && !strings.HasPrefix(first, "chore(q):") {
+					if first, _, _ := strings.Cut(subj, "\n"); strings.TrimSpace(first) != "" && !strings.HasPrefix(first, "chore(lidless):") {
 						title = proto.TitleFromCommit(first)
 					}
 				}
