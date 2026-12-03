@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["needs-triage"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: lidless version
+      description: Output of `lidless version`.
+    validations:
+      required: true
+  - type: input
+    id: laptop
+    attributes:
+      label: Laptop OS
+      placeholder: macOS 15 arm64, Ubuntu 24.04 amd64
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board model
+      placeholder: Arduino UNO Q, Raspberry Pi 5, Debian mini PC
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `lidless doctor`
+      description: Remove anything private (hostnames, tailnet names, tokens) before pasting.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
