@@ -16,7 +16,7 @@ func TestTitles(t *testing.T) {
 	prompts := map[string]string{
 		"User request (verbatim): \"merge the PR and have everything cleaned\".\n\nContext: PR #4 ...": "Merge the PR and have everything cleaned",
 		"Add a short 'Contributing' section to the README saying PRs are welcome.":                     "Add a short 'Contributing' section to the README saying PRs are welcome",
-		"make a hulk mode where I can turn the character into hulk. Also add sounds.":                  "Make a hulk mode where I can turn the character into hulk",
+		"make a dark mode where I can switch the whole app to dark. Also add a toggle.":                "Make a dark mode where I can switch the whole app to dark",
 		"Run exactly: gh api rate_limit --jq .rate.remaining ; then report the number.":                "Run exactly: gh api rate_limit --jq .rate.remaining ; then report the…",
 	}
 	for in, want := range prompts {
