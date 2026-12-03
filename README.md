@@ -1,73 +1,114 @@
-# q
+# lidless
 
-`q` turns an Arduino UNO Q into a personal agent box. You send a prompt from your laptop or phone. Claude Code runs it on the board, in a throwaway git worktree. It keeps going after you close the laptop.
+lidless turns a small always-on Linux board (an Arduino UNO Q, a Raspberry Pi 5, an old mini PC) into your own Claude Code box. You send a task from Claude Code on your laptop or from your phone; the board does the work in a throwaway git worktree, opens a draft PR and sends a push notification, even with your laptop lid closed.
 
-The laptop CLI and the board daemon are the same binary.
+<!-- Screenshots / GIFs to add before launch:
+  1. `lidless setup` from plug-in to the final QR screen (asciinema or GIF)
+  2. Claude Code handing a task to the board (board_run) and getting the PR link
+  3. The phone app: task list, live log, notification with "Open PR"
+  4. `lidless doctor` output with one ✗ and its fix
+-->
 
-## Install
+## Quickstart
 
-```bash
-make dist                       # dist/q-{darwin,linux}-{amd64,arm64}
-cp dist/q-darwin-arm64 ~/.local/bin/q
-cp dist/q-linux-arm64  ~/.local/bin/q-linux-arm64   # setup uploads this one
+```sh
+curl -fsSL https://raw.githubusercontent.com/your-org/lidless/main/install.sh | sh
+lidless setup        # with the board plugged in over USB-C
 ```
 
-## Setup (one command)
+`setup` takes it from there. What it asks you for:
 
-```bash
-q setup                 # finds the board (mDNS, then USB/adb), asks the password once
-q setup --tailscale     # also join Tailscale for off-LAN + phone access
-q setup --host uno-q.local --ntfy-topic my-topic   # optional: also send to ntfy
+1. The Wi-Fi password: it doesn't. It offers the network your laptop is on and reads the saved password (macOS asks for your login password once to unlock Keychain).
+2. The board's admin password, for `sudo`. It's used once and never stored.
+3. Your Claude login: it reuses `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` if one is set, and otherwise runs `claude setup-token`, which opens your browser.
+4. Two y/N questions: may the board use your GitHub login (`gh auth token`) to push and open PRs, and should Claude Code on this laptop get the lidless MCP server.
+5. One click to log the board in to Tailscale. Scan the QR code it prints, or set `LIDLESS_TS_AUTHKEY` to skip the click.
+
+It ends with a QR code for your phone. Open it, then Share → Add to Home Screen → open the app → Settings → Notifications. Then try:
+
+```sh
+cd some-repo && lidless "add a section to the README about running the tests"
 ```
 
-What it does, idempotently:
-1. Finds the board. Over USB with no Wi-Fi, it offers to join Wi-Fi and enables SSH.
-2. Installs your SSH key and creates the unprivileged user `q` (home `/home/arduino/q`, on the 17 GB partition).
-3. Uploads `q` to `/usr/local/bin` and installs the `q.service` systemd unit.
-4. Installs Claude Code as `q` with the native installer and disables auto-update.
-5. Auth: runs `claude setup-token` locally. The token goes into `/etc/q/env` (root-only, `0600`). Use `--api-key` to send `$ANTHROPIC_API_KEY` instead.
-6. Adds a 4 GB swapfile and enables the bwrap sandbox if the kernel supports it.
-7. Runs a smoke test: `claude -p` with a 90 s hang timeout.
+Or tell Claude Code "run this on the board: …". Something wrong? Run `lidless doctor`.
 
-## Use
+## How it works
 
-```bash
-q "fix the flaky auth test"          # inside a repo: pushes HEAD, runs there, streams live
-                                     # Ctrl-C detaches; the task keeps running
-q -p demo "add a README"             # named project (created empty if new)
-q "follow-up" --continue <id>        # resume the same session + worktree
-q ls                                 # id, project, status, elapsed, cost
-q logs <id> -f | q attach <id> | q stop <id>
-q diff <id>
-q pull <id>                          # fetch branch q/<id> (clones if outside a repo)
-q projects add <git-url | .>  ;  q projects ls
-q status                             # cpu, ram, temp, disk, tasks, claude version
+```mermaid
+flowchart LR
+  subgraph Laptop
+    CC[Claude Code] -- MCP --> CLI[lidless CLI]
+  end
+  Phone[Phone app PWA]
+  subgraph Board["Board (lidless.service)"]
+    D[daemon] --> W1[worktree + claude -p]
+    D --> W2[worktree + claude -p]
+  end
+  CLI -- "ssh: lidless rpc, git push" --> D
+  Phone -- "https over Tailscale" --> D
+  W1 -- "push branch, draft PR" --> GH[(GitHub)]
+  D -- Web Push --> Phone
 ```
 
-**Phone:** open `https://<board>.<tailnet>.ts.net` (e.g. `https://uno-q.tail1234.ts.net`; `http://uno-q` redirects there) for the prompt box, the task list and the live log. The daemon binds only to the Tailscale interface. HTTPS uses a Tailscale certificate, fetched and renewed by the daemon; it needs HTTPS certificates enabled for the tailnet (admin console, DNS page) and `q` as a Tailscale operator (`sudo tailscale set --operator=q`, done by `q setup`). Without it the page stays on plain http and `q status` says why.
+- The laptop CLI and the board daemon are the same Go binary. The CLI talks to the daemon over `ssh lidless@board lidless rpc` and pushes your current `HEAD` to a bare mirror on the board.
+- Each task gets its own `git worktree` on branch `lidless/<id>`. Claude Code runs headless (`claude -p`) as a transient systemd unit with memory and CPU limits, at most 2 at a time.
+- When a task finishes, the board pushes the branch and opens a draft PR (`publish`: `pr` by default, or `push` or `off`). If you asked for a merge, a push to main or a deploy, the task does that itself and says what it did.
+- Notifications go out by Web Push to the phone app. It can also post to [ntfy](https://ntfy.sh) if you set `ntfy_topic`.
+- Tailscale gives the board a stable name (`https://<board>.<tailnet>.ts.net`) that your phone and laptop can reach from anywhere, including networks that keep devices apart (campus and hotel Wi-Fi).
 
-**Notifications:** the page is an installable web app with Web Push. On iPhone: open the https address in Safari, Share, Add to Home Screen, open UNO from the home screen, then Settings and switch Notifications on. You get a notification when a task is done, fails or needs input, when a preview is ready, and for board alerts (disk, budget, heat, back online, the morning digest). Tap opens the PR or the task. ntfy is optional: set `ntfy_topic` and notifications go there too.
+## Daily use
 
-## How a task runs
+```sh
+lidless "fix the flaky auth test"      # in a repo: runs there, streams live; Ctrl-C detaches
+lidless -p demo "add a README"         # a board-only project
+lidless "follow-up" --continue <id>    # same session and worktree
+lidless ls | show <id> | logs <id> -f | stop <id> | diff <id> | pull <id>
+lidless status                         # cpu, ram, temp, disk, queue, versions
+lidless doctor                         # check everything, print fixes
+lidless schedule add myapp "0 3 * * *" "run the tests, fix what's broken"
+lidless upgrade                        # ship this build to the board
+lidless uninstall                      # remove it from the board and this laptop
+```
 
-- The board keeps a bare mirror per project at `~q/.q/mirrors/<p>.git`. The CLI pushes your HEAD to `refs/q/base/<id>`.
-- `git worktree add -b q/<id>` gives each task its own throwaway fork.
-- Claude runs as a transient systemd user unit with `MemoryMax=1500M` and `CPUQuota=150%`:
-  `claude -p … --output-format stream-json --verbose --permission-mode acceptEdits --allowedTools …`
-- At most 2 tasks run at once; the rest queue. State is in SQLite, and logs go to `~q/.q/tasks/<id>/log.jsonl`. Both survive reboots.
-- Claude commits its own work. Anything left uncommitted is auto-committed. `q pull` removes the worktree but keeps the branch.
+Board settings live in `~lidless/.lidless/config.json`. The keys are `max_concurrent`, `memory_max`, `cpu_quota`, `publish`, `permission_mode` (default `auto`), `daily_budget_usd` (default 0, which means off), `max_budget_usd` (per task), `digest_time`, `tz`, `ntfy_topic` and `self_repo`. Push a laptop-side change with `lidless config push`.
 
-Config on the board lives in `~q/.q/config.json`: `max_concurrent`, `memory_max`, `cpu_quota`, `allowed_tools`, `ntfy_topic` (optional), `hang_minutes`, `max_budget_usd`, `publish`, `self_repo`.
+## Costs and limits
 
-## Autonomy
+- lidless runs Claude Code on your own Claude subscription (`claude setup-token`) or your API key. Subscription usage counts against your plan's limits. API usage is billed per token. `lidless budget` shows what each project spent, and `lidless budget set daily=20` turns on a daily cap, which is off by default.
+- A 4 GB board runs two tasks at once comfortably. Setup adds 4 GB of swap for builds. Heavy builds (big TypeScript or Rust projects) are slow on arm boards.
+- Your laptop doesn't need to stay awake. The board needs power and Wi-Fi.
 
-- **Publishing.** By default a finished task's branch is pushed and opened as a draft PR (`publish`: `pr`, `push` or `off`). If the prompt asks to merge, push to main, release or deploy, the task does that itself and reports what it pushed. When the work is already on the default branch, no PR is opened.
-- **Network.** Tasks have open network access (`allowedDomains: ["*"]`). The filesystem stays sandboxed.
-- **Go.** Go 1.24 is installed in `~q/.local/go` (linked into `~q/.local/bin`), so tasks can build Go projects.
-- **Self-update.** With `self_repo` set (e.g. `https://github.com/<you>/q.git`), `POST /api/self-update` rebuilds q from that repo's default branch, installs it and restarts the daemon. Running tasks survive the restart. `?force=1` rebuilds even when already on that commit. When a board task in that repo pushes to main, the board runs this itself once the task finishes (a task's sandbox cannot reach the daemon directly).
+## Security model
 
-See [docs/SPEC.md](docs/SPEC.md) for the design and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for hangs, Wi-Fi, sudo and Tailscale.
+- The board runs Claude Code as an unprivileged `lidless` user. Claude credentials are in `/etc/lidless/env` (root-only, mode 0600). The GitHub token, if you shared it, is in that user's `gh` config. Secrets never go in argv, logs or notifications.
+- Tasks run in Claude Code's bubblewrap sandbox. They can write only to their worktree and a few caches. The network is open so that tasks can install packages and deploy when you ask.
+- Tasks can push to any repo your GitHub token can reach. For a smaller reach, use a fine-grained token: `echo $PAT | lidless auth push --token-stdin`.
+- The only sudo rule lets `lidless` install its own upgraded binary and restart its service.
+- The phone app listens only on the Tailscale interface. Anyone on your tailnet can use it, so don't share the tailnet with people you don't trust.
 
-## Not yet
+See [SECURITY.md](SECURITY.md) for the details and for how to report a problem.
 
-`q hw "<prompt>"` (the agent writes a sketch and flashes the STM32 via `arduino-cli`/`arduino-app-cli`) is stubbed.
+## FAQ
+
+**Does my laptop need to stay on?** No. Once a task is sent, the board does the rest. The CLI pushes your current `HEAD` first; uncommitted changes aren't sent.
+
+**The Wi-Fi changed.** Plug the board in and run `lidless setup` again. It offers the network you're on now. Board Wi-Fi retries forever and keeps power save off. The daemon also re-joins on its own if the connection drops.
+
+**Can I have more than one board?** One per laptop config for now (`~/.lidless/config.json`). `LIDLESS_HOST=<ip> lidless …` points a single command at another board.
+
+**Other boards?** Anything 64-bit (arm64 or amd64) running Debian, Raspberry Pi OS or Ubuntu with systemd should work. Without USB-C gadget mode (adb), `setup` finds the board by mDNS or `--host` and asks for its ssh password once. Tested: Arduino UNO Q. Expected to work but not yet tested: Raspberry Pi 5 (64-bit OS) and Debian/Ubuntu amd64 mini PCs.
+
+**Windows?** The CLI builds for Windows, but setup is untested there. Use WSL for now.
+
+**Notifications don't arrive.** Web Push needs https: turn on HTTPS Certificates in the [Tailscale admin console](https://login.tailscale.com/admin/dns). On iPhone, open the app from the home screen, not from Safari. `lidless doctor` checks both.
+
+See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for problems and fixes, and [docs/SPEC.md](docs/SPEC.md) for the design.
+
+## Build from source
+
+```sh
+make install     # ~/.local/bin/lidless plus the linux builds setup ships to the board
+make lint test
+```
+
+MIT licensed. See [CONTRIBUTING.md](CONTRIBUTING.md).
