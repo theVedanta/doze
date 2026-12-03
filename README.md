@@ -98,7 +98,7 @@ See [SECURITY.md](SECURITY.md) for the details and for how to report a problem.
 
 **Other boards?** Anything 64-bit (arm64 or amd64) running Debian, Raspberry Pi OS or Ubuntu with systemd should work. Without USB-C gadget mode (adb), `setup` finds the board by mDNS or `--host` and asks for its ssh password once. Tested: Arduino UNO Q. Expected to work but not yet tested: Raspberry Pi 5 (64-bit OS) and Debian/Ubuntu amd64 mini PCs.
 
-**Windows?** The CLI builds for Windows, but setup is untested there. Use WSL for now.
+**Windows?** Not yet: the binary doesn't build for Windows (the daemon code uses Unix syscalls). Use WSL for now. Setup's Wi-Fi reader already handles `netsh`.
 
 **Notifications don't arrive.** Web Push needs https: turn on HTTPS Certificates in the [Tailscale admin console](https://login.tailscale.com/admin/dns). On iPhone, open the app from the home screen, not from Safari. `lidless doctor` checks both.
 
