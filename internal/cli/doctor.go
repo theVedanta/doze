@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 // claudeLaptop is the laptop's Claude Code integration state.
@@ -60,10 +60,10 @@ func realClaudeState() claudeLaptop {
 		var m map[string]any
 		if json.Unmarshal(b, &m) == nil {
 			servers, _ := m["mcpServers"].(map[string]any)
-			_, s.MCP = servers["lidless"]
+			_, s.MCP = servers["doze"]
 		}
 	}
-	_, skillErr := os.Stat(filepath.Join(ch, "skills", "lidless", "SKILL.md"))
+	_, skillErr := os.Stat(filepath.Join(ch, "skills", "doze", "SKILL.md"))
 	s.Skill = skillErr == nil
 	st, _ := readSettings(filepath.Join(ch, "settings.json"))
 	s.Hooks = hookInstalled(st) && hookSpecInstalled(st, promptHook) && hookSpecInstalled(st, toolHook)
@@ -127,11 +127,11 @@ func httpsFixFor(errText, admin, host string) string {
 		strings.Contains(t, "https") && (strings.Contains(t, "disabled") || strings.Contains(t, "not enabled")):
 		return "enable HTTPS certificates: https://login.tailscale.com/admin/dns (then wait a minute)"
 	case strings.Contains(t, "access denied"), strings.Contains(t, "operator"):
-		return "ssh " + admin + "@" + host + " sudo tailscale set --operator=lidless"
+		return "ssh " + admin + "@" + host + " sudo tailscale set --operator=doze"
 	case strings.Contains(t, "magicdns"):
 		return "enable MagicDNS: https://login.tailscale.com/admin/dns"
 	}
-	return "ssh " + admin + "@" + host + " sudo systemctl restart lidless" // the daemon retries hourly
+	return "ssh " + admin + "@" + host + " sudo systemctl restart doze" // the daemon retries hourly
 }
 
 func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
@@ -160,7 +160,7 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 			if !cs.Hooks {
 				miss = append(miss, "hooks")
 			}
-			d.fail("laptop claude", "missing: "+strings.Join(miss, ", "), "lidless claude install")
+			d.fail("laptop claude", "missing: "+strings.Join(miss, ", "), "doze claude install")
 		}
 	}
 	boardChecks := []string{"daemon", "version", "claude on board", "github", "tailscale", "https", "notifications", "disk", "queue"}
@@ -173,7 +173,7 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 	// 1. config
 	cfg, err := p.loadConfig()
 	if err != nil {
-		d.fail("config", err.Error(), "lidless setup")
+		d.fail("config", err.Error(), "doze setup")
 		skipFrom(0, "no config")
 		d.skip("board reachable", "no config")
 		d.skip("laptop claude", "no config")
@@ -184,7 +184,7 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 	// 2. board reachable
 	if out, err := p.ssh(cfg, "true"); err != nil {
 		d.fail("board reachable", "cannot ssh as "+cfg.User+"@"+cfg.Host,
-			"laptop can't reach "+cfg.Host+": connect this laptop to Tailscale (same account as the board) or the board's Wi-Fi, then re-run; or `lidless setup` over USB")
+			"laptop can't reach "+cfg.Host+": connect this laptop to Tailscale (same account as the board) or the board's Wi-Fi, then re-run; or `doze setup` over USB")
 		d.note(out)
 		skipFrom(0, "board unreachable")
 		laptop()
@@ -201,7 +201,7 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 		err = errors.New("empty status response")
 	}
 	if err != nil {
-		d.fail("daemon", err.Error(), "ssh "+target+" sudo systemctl restart lidless  (logs: ssh "+target+" journalctl -u lidless -n 50)")
+		d.fail("daemon", err.Error(), "ssh "+target+" sudo systemctl restart doze  (logs: ssh "+target+" journalctl -u doze -n 50)")
 	} else {
 		st = resp.Status
 		d.ok("daemon", "running")
@@ -216,14 +216,14 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 		if st.QVersion == p.version {
 			d.ok("version", p.version)
 		} else {
-			d.warn("version", "laptop "+p.version+" vs board "+firstNonEmptyStr(st.QVersion, "unknown"), "lidless upgrade")
+			d.warn("version", "laptop "+p.version+" vs board "+firstNonEmptyStr(st.QVersion, "unknown"), "doze upgrade")
 		}
 		// 5. claude on board
 		switch {
 		case st.ClaudeVersion == "":
-			d.fail("claude on board", "Claude Code not installed on the board", "lidless setup")
+			d.fail("claude on board", "Claude Code not installed on the board", "doze setup")
 		case st.ClaudeAuth == "":
-			d.fail("claude on board", st.ClaudeVersion+", no credentials", "lidless setup (it asks for a token)")
+			d.fail("claude on board", st.ClaudeVersion+", no credentials", "doze setup (it asks for a token)")
 		default:
 			d.ok("claude on board", st.ClaudeVersion+" ("+st.ClaudeAuth+")")
 		}
@@ -231,9 +231,9 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 		ar, err := p.call(cfg, proto.Request{Op: "auth.status"})
 		switch {
 		case err != nil || ar == nil || ar.Auth == nil:
-			d.warn("github", "could not read the board's GitHub login", "lidless auth status")
+			d.warn("github", "could not read the board's GitHub login", "doze auth status")
 		case ar.Auth.GHUser == "":
-			d.warn("github", "board not logged in to GitHub", "lidless auth push")
+			d.warn("github", "board not logged in to GitHub", "doze auth push")
 		default:
 			d.ok("github", ar.Auth.GHUser)
 		}
@@ -251,7 +251,7 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 		}
 	}
 	if tsIP == "" {
-		d.fail("tailscale", "no Tailscale IPv4 on the board", "lidless setup (logs the board into Tailscale)")
+		d.fail("tailscale", "no Tailscale IPv4 on the board", "doze setup (logs the board into Tailscale)")
 		d.note(tsOut)
 	} else {
 		d.ok("tailscale", tsIP)
@@ -281,7 +281,7 @@ func runDoctor(w io.Writer, p doctorProbes, color, verbose bool) error {
 	}
 	// 10. disk
 	if st.DiskFreeGB < 3 {
-		d.warn("disk", fmt.Sprintf("only %.1f GB free", st.DiskFreeGB), "lidless gc")
+		d.warn("disk", fmt.Sprintf("only %.1f GB free", st.DiskFreeGB), "doze gc")
 	} else {
 		d.ok("disk", fmt.Sprintf("%.1f GB free", st.DiskFreeGB))
 	}

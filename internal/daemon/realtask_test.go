@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func feedFixture(t *testing.T) *runState {
@@ -58,7 +58,7 @@ func TestSummarizeInput(t *testing.T) {
 }
 
 func TestStoreMigratesOldDB(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "lidless.db")
+	path := filepath.Join(t.TempDir(), "doze.db")
 	st, err := OpenStore(path)
 	if err != nil {
 		t.Fatal(err)
@@ -76,7 +76,7 @@ func TestStoreMigratesOldDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	tk := proto.Task{ID: "abc123", Project: "p", Prompt: "x", Status: proto.StatusDone, Branch: "lidless/abc123",
+	tk := proto.Task{ID: "abc123", Project: "p", Prompt: "x", Status: proto.StatusDone, Branch: "doze/abc123",
 		CreatedAt: time.Now(), Denials: []proto.Denial{{Tool: "Bash", Input: "ls"}}, Question: "q?"}
 	if err := st.InsertTask(tk); err != nil {
 		t.Fatal(err)

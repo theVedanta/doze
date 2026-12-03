@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func TestHTTPSOrigin(t *testing.T) {
@@ -51,7 +51,7 @@ func TestParseGHStatusAndRepo(t *testing.T) {
 func TestIdentityEnv(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	idCache.at = time.Time{}
-	if n, e := identity(); n != "lidless agent" || e != "agent@lidless.invalid" {
+	if n, e := identity(); n != "doze agent" || e != "agent@doze.invalid" {
 		t.Fatalf("fallback: %q %q", n, e)
 	}
 	gc := filepath.Join(t.TempDir(), "gitconfig")
@@ -63,7 +63,7 @@ func TestIdentityEnv(t *testing.T) {
 		t.Fatalf("configured: %q %q", n, e)
 	}
 	env := strings.Join(gitEnv(), "\n")
-	if !strings.Contains(env, "GIT_AUTHOR_NAME=Real Person") || strings.Contains(env, "lidless agent") {
+	if !strings.Contains(env, "GIT_AUTHOR_NAME=Real Person") || strings.Contains(env, "doze agent") {
 		t.Fatal("gitEnv should carry the configured identity")
 	}
 	idCache.at = time.Time{}
@@ -240,7 +240,7 @@ func TestPublishModesAndErrors(t *testing.T) {
 	tk3, _, _ := d.createRun(proto.Request{Project: "proj", Prompt: "third"})
 	waitFor(t, "publish_error", func() bool { y, _ := d.st.GetTask(tk3.ID); return y.PublishError != "" })
 	y, _ := d.st.GetTask(tk3.ID)
-	if y.Status != proto.StatusDone || !strings.Contains(y.PublishError, "lidless auth push") || y.PushedAt != nil {
+	if y.Status != proto.StatusDone || !strings.Contains(y.PublishError, "doze auth push") || y.PushedAt != nil {
 		t.Fatalf("%+v", y)
 	}
 }

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 // Board is the read/RPC side of the board client (the MCP server's fake-able transport).
@@ -73,10 +73,10 @@ func PrepareRun(cfg *remote.Config, o StartOpts) (req proto.Request, id, warning
 	if st, _ := git(root, nil, "status", "--porcelain"); st != "" {
 		warning = "uncommitted changes are not sent (the board only sees committed work)"
 	}
-	if _, err = git(root, sshEnv(), "push", "--quiet", cfg.MirrorURL(name), "HEAD:refs/lidless/base/"+id); err != nil {
+	if _, err = git(root, sshEnv(), "push", "--quiet", cfg.MirrorURL(name), "HEAD:refs/doze/base/"+id); err != nil {
 		return
 	}
-	req.Project, req.TaskID, req.BaseRef = name, id, "refs/lidless/base/"+id
+	req.Project, req.TaskID, req.BaseRef = name, id, "refs/doze/base/"+id
 	return
 }
 
@@ -109,12 +109,12 @@ func repoRootIn(dir string) string {
 }
 
 // TaskBranch is the task's branch as the board recorded it (branch_prefix is
-// configurable); "lidless/<id>" only for tasks from daemons that did not report one.
+// configurable); "doze/<id>" only for tasks from daemons that did not report one.
 func TaskBranch(t *proto.Task) string {
 	if t.Branch != "" {
 		return t.Branch
 	}
-	return "lidless/" + t.ID
+	return "doze/" + t.ID
 }
 
 // PullTask fetches the task's branch into the repo at repoPath and cleans up the worktree.

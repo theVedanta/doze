@@ -4,16 +4,16 @@
 
 Report privately through GitHub Security Advisories: use "Report a
 vulnerability" on the Security tab of
-https://github.com/theVedanta/lidless. Please do not open public issues for
+https://github.com/theVedanta/doze. Please do not open public issues for
 security problems.
 
 ## What the board can access
 
-lidless runs Claude Code on your board with real credentials. Understand the
+doze runs Claude Code on your board with real credentials. Understand the
 reach before you install it.
 
-- Claude Code runs as an unprivileged service user `lidless`
-  (systemd unit `lidless.service`).
+- Claude Code runs as an unprivileged service user `doze`
+  (systemd unit `doze.service`).
 - If you consent during setup, your GitHub token (from `gh auth token`) is
   stored in the service user's `gh` config on the board. Tasks use it to push
   branches and open PRs. Tasks can push to any repository that token can
@@ -24,7 +24,7 @@ reach before you install it.
 ## Where secrets live
 
 - Claude credentials (`CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`) are in
-  `/etc/lidless/env`, owned by root with mode 0600 and read by systemd.
+  `/etc/doze/env`, owned by root with mode 0600 and read by systemd.
 - The GitHub token is in the service user's `gh` config.
 - Secrets are never placed in argv, logs or notifications.
 
@@ -37,7 +37,7 @@ is not restricted by the sandbox.
 ## Self-upgrade
 
 A sudoers rule lets the service user run exactly two things: `install` of its
-own upgraded binary, and `systemctl restart lidless`. Nothing else.
+own upgraded binary, and `systemctl restart doze`. Nothing else.
 
 ## Network and trust boundary
 

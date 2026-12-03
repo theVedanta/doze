@@ -12,7 +12,7 @@ func TestParseStep(t *testing.T) {
 		want stepLine
 		ok   bool
 	}{
-		{"STEP user ok created lidless (/home/arduino/lidless)", stepLine{"user", "ok", "created lidless (/home/arduino/lidless)"}, true},
+		{"STEP user ok created doze (/home/arduino/doze)", stepLine{"user", "ok", "created doze (/home/arduino/doze)"}, true},
 		{"STEP swap skip", stepLine{"swap", "skip", ""}, true},
 		{"  STEP tailscale url https://login.tailscale.com/a/abc123 \n", stepLine{"tailscale", "url", "https://login.tailscale.com/a/abc123"}, true},
 		{"STEP smoke fail timeout 90s", stepLine{"smoke", "fail", "timeout 90s"}, true},
@@ -208,7 +208,7 @@ func TestUninstallScript(t *testing.T) {
 		if strings.Contains(s, "userdel") == keep {
 			t.Errorf("keep=%v: userdel presence wrong", keep)
 		}
-		for _, want := range []string{"systemctl disable --now lidless", "/etc/sudoers.d/lidless", "rm -rf /etc/lidless", "echo removed"} {
+		for _, want := range []string{"systemctl disable --now doze", "/etc/sudoers.d/doze", "rm -rf /etc/doze", "echo removed"} {
 			if !strings.Contains(s, want) {
 				t.Errorf("missing %q", want)
 			}

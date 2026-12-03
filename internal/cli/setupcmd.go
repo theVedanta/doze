@@ -4,10 +4,10 @@ import (
 	"io"
 	"os"
 
-	"github.com/theVedanta/lidless/internal/setup"
+	"github.com/theVedanta/doze/internal/setup"
 )
 
-// cmdSetup is `lidless setup`: the board part lives in package setup; the laptop-side
+// cmdSetup is `doze setup`: the board part lives in package setup; the laptop-side
 // extras (board tools, GitHub login, Claude Code integration) are hooks from here.
 func cmdSetup(args []string) error {
 	return setup.Run(args, setup.Hooks{
@@ -17,7 +17,7 @@ func cmdSetup(args []string) error {
 	})
 }
 
-// cmdUninstall is `lidless uninstall`: board via package setup, laptop Claude Code here.
+// cmdUninstall is `doze uninstall`: board via package setup, laptop Claude Code here.
 func cmdUninstall(args []string) error {
 	return setup.Uninstall(args, func() error {
 		claudeOut = io.Discard

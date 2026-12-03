@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func TestBlockIdempotentAndStrip(t *testing.T) {
@@ -27,7 +27,7 @@ func TestBlockIdempotentAndStrip(t *testing.T) {
 	}
 	// block mid-file survives edits around it
 	mid := "top\n\n" + claudeMDBlock + "\n\nbottom\n"
-	if got := stripBlock(mid); strings.Contains(got, "lidless:begin") || !strings.Contains(got, "top") || !strings.Contains(got, "bottom") {
+	if got := stripBlock(mid); strings.Contains(got, "doze:begin") || !strings.Contains(got, "top") || !strings.Contains(got, "bottom") {
 		t.Errorf("mid strip = %q", got)
 	}
 	if stripBlock(upsertBlock("")) != "" {
@@ -61,7 +61,7 @@ func TestHookMergePreservesOthers(t *testing.T) {
 	}
 	// only-ours settings collapse completely
 	only := map[string]any{}
-	mergeHook(only, "lidless digest --hook")
+	mergeHook(only, "doze digest --hook")
 	removeHook(only)
 	if _, ok := only["hooks"]; ok {
 		t.Errorf("empty hooks left behind: %v", only)
@@ -92,14 +92,14 @@ func TestInstallUninstallWithFakeHome(t *testing.T) {
 		}
 	}
 	last := calls[len(calls)-1]
-	if strings.Join(last, " ") != "mcp add --scope user lidless -- /opt/q mcp" {
+	if strings.Join(last, " ") != "mcp add --scope user doze -- /opt/q mcp" {
 		t.Errorf("mcp add args = %v", last)
 	}
 	md := readFileOr(filepath.Join(ch, "CLAUDE.md"))
 	if strings.Count(md, claudeMDBegin) != 1 || !strings.HasPrefix(md, "keep me") {
 		t.Errorf("CLAUDE.md = %q", md)
 	}
-	if readFileOr(filepath.Join(ch, "skills", "lidless", "SKILL.md")) != skillText {
+	if readFileOr(filepath.Join(ch, "skills", "doze", "SKILL.md")) != skillText {
 		t.Error("skill not installed")
 	}
 	st, _ := readSettings(filepath.Join(ch, "settings.json"))
@@ -112,7 +112,7 @@ func TestInstallUninstallWithFakeHome(t *testing.T) {
 	if readFileOr(filepath.Join(ch, "CLAUDE.md")) != "keep me\n" {
 		t.Errorf("CLAUDE.md after uninstall = %q", readFileOr(filepath.Join(ch, "CLAUDE.md")))
 	}
-	if _, err := os.Stat(filepath.Join(ch, "skills", "lidless")); err == nil {
+	if _, err := os.Stat(filepath.Join(ch, "skills", "doze")); err == nil {
 		t.Error("skill dir remains")
 	}
 	st, _ = readSettings(filepath.Join(ch, "settings.json"))
@@ -123,9 +123,9 @@ func TestInstallUninstallWithFakeHome(t *testing.T) {
 
 func TestConfigPushExcludesUno(t *testing.T) {
 	ch := t.TempDir()
-	os.MkdirAll(filepath.Join(ch, "skills", "lidless"), 0o755)
+	os.MkdirAll(filepath.Join(ch, "skills", "doze"), 0o755)
 	os.MkdirAll(filepath.Join(ch, "skills", "other"), 0o755)
-	os.WriteFile(filepath.Join(ch, "skills", "lidless", "SKILL.md"), []byte("uno"), 0o644)
+	os.WriteFile(filepath.Join(ch, "skills", "doze", "SKILL.md"), []byte("uno"), 0o644)
 	os.WriteFile(filepath.Join(ch, "skills", "other", "SKILL.md"), []byte("other"), 0o644)
 	os.WriteFile(filepath.Join(ch, "CLAUDE.md"), []byte(upsertBlock("my rules\n")), 0o644)
 	var buf bytes.Buffer
@@ -147,7 +147,7 @@ func TestConfigPushExcludesUno(t *testing.T) {
 		}
 	}
 	for _, n := range names {
-		if strings.Contains(n, "skills/lidless") {
+		if strings.Contains(n, "skills/doze") {
 			t.Errorf("uno skill pushed: %s", n)
 		}
 	}

@@ -3,7 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 	"io"
 	"os"
 	"strings"

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 func lastSeenPath() string { return filepath.Join(remote.Dir(), "last_seen") }
@@ -75,7 +75,7 @@ func fetchDigest(cfg Board, since time.Time, timeout time.Duration) (*proto.Dige
 	}
 }
 
-// cmdDigest implements `lidless digest [--hook] [--since 24h]`.
+// cmdDigest implements `doze digest [--hook] [--since 24h]`.
 func cmdDigest(args []string) error {
 	fs := flag.NewFlagSet("digest", flag.ContinueOnError)
 	hook := fs.Bool("hook", false, "")

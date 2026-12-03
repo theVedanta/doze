@@ -10,15 +10,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // agentTrailer is appended to every commit made on the board (config agent_trailer).
-const agentTrailer = "Co-authored-by: lidless <agent@lidless.invalid>"
+const agentTrailer = "Co-authored-by: doze <agent@doze.invalid>"
 
 const (
-	fallbackName  = "lidless agent"
-	fallbackEmail = "agent@lidless.invalid"
+	fallbackName  = "doze agent"
+	fallbackEmail = "agent@doze.invalid"
 )
 
 func (c Config) trailerOn() bool { return c.AgentTrailer == nil || *c.AgentTrailer }
@@ -55,7 +55,7 @@ func globalGitConfig(key string) string {
 }
 
 // identity returns the git author identity for the board: the service user's global git config
-// (copied from the laptop by `lidless auth push`), or "lidless agent" when that is not set.
+// (copied from the laptop by `doze auth push`), or "doze agent" when that is not set.
 // Cached briefly; gitEnv is called for every git invocation.
 func identity() (name, email string) {
 	idCache.Lock()
@@ -73,7 +73,7 @@ func identity() (name, email string) {
 
 // identityEnv is the GIT_AUTHOR/COMMITTER environment. With a configured global identity it
 // is that identity (passed explicitly because the task sandbox may hide ~/.gitconfig);
-// otherwise "lidless agent".
+// otherwise "doze agent".
 func identityEnv() []string {
 	n, e := identity()
 	return []string{"GIT_AUTHOR_NAME=" + n, "GIT_AUTHOR_EMAIL=" + e,

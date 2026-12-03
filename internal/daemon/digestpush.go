@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 const digestWindow = 3 * time.Hour // a missed morning push is still sent this long after
@@ -67,7 +67,7 @@ func digestMessage(dg proto.Digest, web string) (ntfyMsg, bool) {
 	if more > 0 {
 		body += fmt.Sprintf("\n+%d more", more)
 	}
-	title := fmt.Sprintf("lidless morning digest · %d task", len(dg.Lines))
+	title := fmt.Sprintf("doze morning digest · %d task", len(dg.Lines))
 	if len(dg.Lines) != 1 {
 		title += "s"
 	}
@@ -75,7 +75,7 @@ func digestMessage(dg proto.Digest, web string) (ntfyMsg, bool) {
 }
 
 // digestLoop sends the morning digest at config digest_time. It polls every 30s (the
-// board clock can jump, and config is reloaded by `lidless config push`).
+// board clock can jump, and config is reloaded by `doze config push`).
 func (d *Daemon) digestLoop(ctx context.Context) {
 	for {
 		select {

@@ -6,19 +6,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 func TestHTTPSFix(t *testing.T) {
 	cases := map[string]string{
 		"this node does not support getting TLS certs": "https://login.tailscale.com/admin/dns (then wait a minute)",
 		"HTTPS is disabled for the tailnet":            "https://login.tailscale.com/admin/dns (then wait a minute)",
-		"Access denied: cert access denied":            "sudo tailscale set --operator=lidless",
-		"use --operator to allow":                      "sudo tailscale set --operator=lidless",
+		"Access denied: cert access denied":            "sudo tailscale set --operator=doze",
+		"use --operator to allow":                      "sudo tailscale set --operator=doze",
 		"MagicDNS is off":                              "enable MagicDNS",
-		"timeout":                                      "sudo systemctl restart lidless",
-		"":                                             "sudo systemctl restart lidless",
+		"timeout":                                      "sudo systemctl restart doze",
+		"":                                             "sudo systemctl restart doze",
 	}
 	for in, want := range cases {
 		if got := httpsFix(in); !strings.Contains(got, want) {
@@ -37,7 +37,7 @@ func goodStatus() *proto.Status {
 func fakeProbes(st *proto.Status, sshErr error) doctorProbes {
 	return doctorProbes{
 		loadConfig: func() (*remote.Config, error) {
-			return &remote.Config{Host: "board", User: "lidless", AdminUser: "arduino"}, nil
+			return &remote.Config{Host: "board", User: "doze", AdminUser: "arduino"}, nil
 		},
 		ssh: func(_ *remote.Config, script string) (string, error) {
 			if sshErr != nil {
@@ -89,7 +89,7 @@ func TestDoctorVersionMismatchWarnsOnly(t *testing.T) {
 		t.Fatalf("err = %v\n%s", err, buf.String())
 	}
 	out := buf.String()
-	if !strings.Contains(out, "! version") || !strings.Contains(out, "fix: lidless upgrade") || strings.Contains(out, "✗") {
+	if !strings.Contains(out, "! version") || !strings.Contains(out, "fix: doze upgrade") || strings.Contains(out, "✗") {
 		t.Fatalf("bad output:\n%s", out)
 	}
 }

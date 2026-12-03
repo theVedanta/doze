@@ -38,7 +38,7 @@ var qBinary = func() (string, error) {
 // claudeOut receives claudeInstall's progress lines (io.Discard inside setup).
 var claudeOut io.Writer = os.Stdout
 
-// setupClaudeInstall is setup's quiet variant of `lidless claude install`.
+// setupClaudeInstall is setup's quiet variant of `doze claude install`.
 func setupClaudeInstall() error {
 	claudeOut = io.Discard
 	defer func() { claudeOut = os.Stdout }()
@@ -56,7 +56,7 @@ var claudeRun = func(args ...string) (string, error) {
 
 func cmdClaude(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: lidless claude install | uninstall | status")
+		return errors.New("usage: doze claude install | uninstall | status")
 	}
 	switch args[0] {
 	case "install":
@@ -117,7 +117,7 @@ func hasBlock(content string) bool {
 
 // ---- settings.json hooks ----
 
-// hookSpec is one hook lidless owns. Ours are recognized by the command suffix.
+// hookSpec is one hook doze owns. Ours are recognized by the command suffix.
 type hookSpec struct {
 	event, matcher, suffix string
 	timeout                int
@@ -238,15 +238,15 @@ func hookSpecInstalled(settings map[string]any, sp hookSpec) bool {
 	return false
 }
 
-// mcpAllow is the permission rule that lets the lidless MCP tools run without a prompt
+// mcpAllow is the permission rule that lets the doze MCP tools run without a prompt
 // (a prompt would stall a delegated run while the user is away).
-const mcpAllow = "mcp__lidless"
+const mcpAllow = "mcp__doze"
 
 // boardAllowRules lets Claude on the laptop talk to the board without a prompt each time
-// (in auto mode, ssh to a private host otherwise asks): the lidless MCP tools, the lidless CLI, and
+// (in auto mode, ssh to a private host otherwise asks): the doze MCP tools, the doze CLI, and
 // ssh/scp to the configured board user@host.
 func boardAllowRules(qbin string) []string {
-	rules := []string{mcpAllow, "Bash(lidless *)", "Bash(" + qbin + " *)"}
+	rules := []string{mcpAllow, "Bash(doze *)", "Bash(" + qbin + " *)"}
 	if c, err := load(); err == nil && c.Host != "" {
 		u := c.Host
 		if c.User != "" {
@@ -328,25 +328,25 @@ func claudeInstall() error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Join(ch, "skills", "lidless"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(ch, "skills", "doze"), 0o755); err != nil {
 		return err
 	}
 	var problems []string
 
 	// 1. MCP server (user scope). Remove first so re-install refreshes the path.
 	if _, err := exec.LookPath("claude"); err != nil {
-		problems = append(problems, "MCP: `claude` not found on PATH; run: claude mcp add --scope user lidless -- "+q+" mcp")
+		problems = append(problems, "MCP: `claude` not found on PATH; run: claude mcp add --scope user doze -- "+q+" mcp")
 	} else {
-		_, _ = claudeRun("mcp", "remove", "--scope", "user", "lidless")
-		if out, err := claudeRun("mcp", "add", "--scope", "user", "lidless", "--", q, "mcp"); err != nil {
+		_, _ = claudeRun("mcp", "remove", "--scope", "user", "doze")
+		if out, err := claudeRun("mcp", "add", "--scope", "user", "doze", "--", q, "mcp"); err != nil {
 			problems = append(problems, "MCP: claude mcp add failed: "+out)
 		} else {
-			fmt.Fprintln(claudeOut, "✓ MCP server lidless registered (user scope)")
+			fmt.Fprintln(claudeOut, "✓ MCP server doze registered (user scope)")
 		}
 	}
 
 	// 2. skill
-	skill := filepath.Join(ch, "skills", "lidless", "SKILL.md")
+	skill := filepath.Join(ch, "skills", "doze", "SKILL.md")
 	if err := os.WriteFile(skill, []byte(skillText), 0o644); err != nil {
 		return err
 	}
@@ -374,7 +374,7 @@ func claudeInstall() error {
 		if err := writeSettings(sp, st); err != nil {
 			problems = append(problems, "hook: "+err.Error())
 		} else {
-			fmt.Fprintln(claudeOut, "✓ hooks in", sp, "(digest on start, board-mode guard on prompts and edits; lidless MCP tools allowed)")
+			fmt.Fprintln(claudeOut, "✓ hooks in", sp, "(digest on start, board-mode guard on prompts and edits; doze MCP tools allowed)")
 		}
 	}
 	if len(problems) > 0 {
@@ -396,11 +396,11 @@ func claudeUninstall() error {
 		return err
 	}
 	if _, err := exec.LookPath("claude"); err == nil {
-		if _, err := claudeRun("mcp", "remove", "--scope", "user", "lidless"); err == nil {
-			fmt.Fprintln(claudeOut, "✓ MCP server lidless removed")
+		if _, err := claudeRun("mcp", "remove", "--scope", "user", "doze"); err == nil {
+			fmt.Fprintln(claudeOut, "✓ MCP server doze removed")
 		}
 	}
-	if err := os.RemoveAll(filepath.Join(ch, "skills", "lidless")); err != nil {
+	if err := os.RemoveAll(filepath.Join(ch, "skills", "doze")); err != nil {
 		return err
 	}
 	fmt.Fprintln(claudeOut, "✓ skill removed")
@@ -453,15 +453,15 @@ func claudeStatus() error {
 		var m map[string]any
 		if json.Unmarshal(b, &m) == nil {
 			servers, _ := m["mcpServers"].(map[string]any)
-			_, mcp = servers["lidless"]
+			_, mcp = servers["doze"]
 		}
 	}
-	_, skillErr := os.Stat(filepath.Join(ch, "skills", "lidless", "SKILL.md"))
+	_, skillErr := os.Stat(filepath.Join(ch, "skills", "doze", "SKILL.md"))
 	st, _ := readSettings(filepath.Join(ch, "settings.json"))
 	fmt.Printf("%s MCP server q (user scope)\n", mark(mcp))
-	fmt.Printf("%s skill ~/.claude/skills/lidless\n", mark(skillErr == nil))
+	fmt.Printf("%s skill ~/.claude/skills/doze\n", mark(skillErr == nil))
 	fmt.Printf("%s CLAUDE.md block\n", mark(hasBlock(readFileOr(filepath.Join(ch, "CLAUDE.md")))))
-	fmt.Printf("%s SessionStart hook (lidless digest --hook)\n", mark(hookInstalled(st)))
-	fmt.Printf("%s board-mode guard hooks (lidless guard prompt|tool)\n", mark(hookSpecInstalled(st, promptHook) && hookSpecInstalled(st, toolHook)))
+	fmt.Printf("%s SessionStart hook (doze digest --hook)\n", mark(hookInstalled(st)))
+	fmt.Printf("%s board-mode guard hooks (doze guard prompt|tool)\n", mark(hookSpecInstalled(st, promptHook) && hookSpecInstalled(st, toolHook)))
 	return nil
 }

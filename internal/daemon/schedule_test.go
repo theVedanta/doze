@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // bareDaemon is a daemon with a store but no loops, git or claude.

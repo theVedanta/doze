@@ -1,4 +1,4 @@
-// Package daemon implements the board-side lidless daemon, the `lidless rpc` bridge and the web UI server.
+// Package daemon implements the board-side doze daemon, the `doze rpc` bridge and the web UI server.
 package daemon
 
 import (
@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 var idRe = regexp.MustCompile(`^[a-z0-9]{3,16}$`)
@@ -59,7 +59,7 @@ type Daemon struct {
 }
 
 func defaultDataDir() string {
-	if d := os.Getenv("LIDLESS_DATA_DIR"); d != "" {
+	if d := os.Getenv("DOZE_DATA_DIR"); d != "" {
 		return d
 	}
 	h, _ := os.UserHomeDir()
@@ -72,7 +72,7 @@ func newDaemon(dir string, cfg Config) (*Daemon, error) {
 			return nil, err
 		}
 	}
-	st, err := OpenStore(filepath.Join(dir, "lidless.db"))
+	st, err := OpenStore(filepath.Join(dir, "doze.db"))
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
@@ -111,7 +111,7 @@ func (d *Daemon) taskDir(id string) string  { return filepath.Join(d.dir, "tasks
 func (d *Daemon) logPath(id string) string  { return filepath.Join(d.taskDir(id), "log.jsonl") }
 func (d *Daemon) worktree(id string) string { return filepath.Join(d.dir, "worktrees", id) }
 
-// Run is `lidless daemon [--data-dir DIR] [--web-addr ADDR]`.
+// Run is `doze daemon [--data-dir DIR] [--web-addr ADDR]`.
 func Run(args []string) error {
 	fs := flag.NewFlagSet("daemon", flag.ContinueOnError)
 	dir := fs.String("data-dir", defaultDataDir(), "data directory")
@@ -140,7 +140,7 @@ func Run(args []string) error {
 	defer stop()
 	d.start(ctx)
 	go d.serveWeb(ctx)
-	log.Printf("lidless daemon %s ready (data %s, max_concurrent %d, systemd %v)", proto.Version, d.dir, cfg.MaxConcurrent, d.systemd)
+	log.Printf("doze daemon %s ready (data %s, max_concurrent %d, systemd %v)", proto.Version, d.dir, cfg.MaxConcurrent, d.systemd)
 	return d.serveSocket(ctx) // returns on ctx cancel; running tasks live on as systemd units
 }
 

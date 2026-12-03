@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func TestParseNmcliWifi(t *testing.T) {

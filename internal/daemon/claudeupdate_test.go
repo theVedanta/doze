@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // updEnv is a temp HOME with fake claude versions, a symlink pointing at 1.0.0, a fake
@@ -147,7 +147,7 @@ func TestClaudeUpdateCheckOnlyAndUpToDate(t *testing.T) {
 	e := newUpdEnv(t, smokeOK, "true")
 	old := e.target(t)
 	u, err := e.d.claudeUpdate(context.Background(), true)
-	if err != nil || !u.Available || u.Latest != "2.0.0" || !strings.Contains(u.Message, "run lidless update-claude") {
+	if err != nil || !u.Available || u.Latest != "2.0.0" || !strings.Contains(u.Message, "run doze update-claude") {
 		t.Fatalf("%+v %v", u, err)
 	}
 	if e.target(t) != old {
@@ -236,7 +236,7 @@ func TestWeeklyCheckNotifiesOncePerVersion(t *testing.T) {
 
 	e.d.updateCheckOnce(ctx)
 	waitCount(t, rec, 1)
-	if !strings.Contains(rec.bodies[0], "Claude Code 2.0.0 available — run lidless update-claude") {
+	if !strings.Contains(rec.bodies[0], "Claude Code 2.0.0 available — run doze update-claude") {
 		t.Fatalf("%q", rec.bodies[0])
 	}
 	if !strings.HasSuffix(e.target(t), "1.0.0/claude") {

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // git runs git with args in dir ("" = inherit) and returns trimmed stdout.
@@ -64,8 +64,8 @@ func gitRaw(ctx context.Context, dir string, args ...string) (string, error) {
 }
 
 const (
-	excludeBegin = "# >>> lidless sandbox stubs (managed by q; do not edit) >>>"
-	excludeEnd   = "# <<< lidless sandbox stubs <<<"
+	excludeBegin = "# >>> doze sandbox stubs (managed by q; do not edit) >>>"
+	excludeEnd   = "# <<< doze sandbox stubs <<<"
 )
 
 // sandboxStubs are the empty files/dirs bwrap leaves in the worktree (observed on the board

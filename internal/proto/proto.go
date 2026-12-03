@@ -7,14 +7,14 @@ import (
 	"time"
 )
 
-// Request is sent as a single JSON object to `lidless rpc` (and over the unix socket).
+// Request is sent as a single JSON object to `doze rpc` (and over the unix socket).
 type Request struct {
 	Op string `json:"op"`
 
 	// run
 	Project    string `json:"project,omitempty"`
 	Prompt     string `json:"prompt,omitempty"`
-	BaseRef    string `json:"base_ref,omitempty"`    // e.g. refs/lidless/base/<id>; empty = mirror HEAD
+	BaseRef    string `json:"base_ref,omitempty"`    // e.g. refs/doze/base/<id>; empty = mirror HEAD
 	TaskID     string `json:"task_id,omitempty"`     // preassigned id (run) or target id (get/logs/stop/diff/cleanup)
 	ContinueID string `json:"continue_id,omitempty"` // follow-up on an existing task
 	Follow     bool   `json:"follow,omitempty"`      // run/logs: stream log frames until task ends
@@ -52,7 +52,7 @@ type Response struct {
 	Diff string `json:"diff,omitempty"`
 	// Summary is `git log --oneline` of the task branch (diff op).
 	Summary string `json:"summary,omitempty"`
-	// Commits is `git log --oneline base..lidless/<id>` (get op); StderrTail the last lines of
+	// Commits is `git log --oneline base..doze/<id>` (get op); StderrTail the last lines of
 	// stderr.log for failed tasks. Both are absent from older daemons.
 	Commits    []string `json:"commits,omitempty"`
 	StderrTail string   `json:"stderr_tail,omitempty"`
@@ -146,7 +146,7 @@ func (t Task) Why() string {
 			if p := strings.TrimSpace(LastParagraph(t.Result)); strings.HasSuffix(p, "?") {
 				q = p
 			} else {
-				q = "no question found in the result; see lidless logs " + t.ID
+				q = "no question found in the result; see doze logs " + t.ID
 			}
 		}
 		return one(q)
@@ -296,14 +296,14 @@ type Route struct {
 	Reason     string  `json:"reason"`
 }
 
-// Version is set via -ldflags "-X github.com/theVedanta/lidless/internal/proto.Version=..."
+// Version is set via -ldflags "-X github.com/theVedanta/doze/internal/proto.Version=..."
 var Version = "dev"
 
 // Repo is the GitHub owner/name releases are published under.
-const Repo = "theVedanta/lidless"
+const Repo = "theVedanta/doze"
 
 // DataDirName under the daemon user's home.
-const DataDirName = ".lidless"
+const DataDirName = ".doze"
 
 // SummarizeInput is a one-line summary of a tool input: the first line of a Bash
 // command (max 120 chars), else file_path / path / pattern / url / query.

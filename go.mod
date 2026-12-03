@@ -1,4 +1,4 @@
-module github.com/theVedanta/lidless
+module github.com/theVedanta/doze
 
 go 1.24.1
 

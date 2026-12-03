@@ -15,19 +15,19 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 const appendPrompt = "You are running unattended in a throwaway git worktree on branch %s. When finished, `git add -A && git commit` your work with a conventional-commit message. This worktree is plain git (no .jj). Use git to commit here even if your global instructions prefer jj; do not run jj init. " +
-	"By default do not push: when you finish, lidless pushes your branch and opens a draft PR. " +
+	"By default do not push: when you finish, doze pushes your branch and opens a draft PR. " +
 	"But you are not limited to PRs: when the request asks you to merge, push to the main branch, release, publish or deploy, do it yourself and report exactly what you pushed or deployed " +
 	"(e.g. `git fetch origin && git rebase origin/<default> && git push origin HEAD:<default>`, `gh pr merge`, or the project's deploy command such as vercel, wrangler, npm publish). " +
 	"Never force-push a shared branch. " +
 	"For JavaScript use pnpm (installed, faster) instead of npm: `pnpm install`, `pnpm run <script>`, `pnpm dlx` for npx. " +
 	"In a repo that already uses another lockfile (package-lock.json or yarn.lock, no pnpm-lock.yaml), don't commit a pnpm-lock.yaml or delete its lockfile unless asked."
 
-// selfUpdatePrompt tells a task how to ship a change to lidless itself (the daemon running it).
-const selfUpdatePrompt = " This board runs lidless from %s. To deploy a change to lidless itself, push your commits to its default branch: when this task finishes, the board rebuilds lidless from that branch and restarts its daemon. Do not try to restart or reinstall lidless yourself (the sandbox cannot reach the daemon)."
+// selfUpdatePrompt tells a task how to ship a change to doze itself (the daemon running it).
+const selfUpdatePrompt = " This board runs doze from %s. To deploy a change to doze itself, push your commits to its default branch: when this task finishes, the board rebuilds doze from that branch and restarts its daemon. Do not try to restart or reinstall doze yourself (the sandbox cannot reach the daemon)."
 
 // trailerPrompt is appended to the system prompt when config agent_trailer is on.
 const trailerPrompt = " End every commit message with a blank line followed by this trailer line exactly: " + agentTrailer
@@ -53,7 +53,7 @@ func gitEnv() []string {
 	return append(append(os.Environ(), identityEnv()...), "GIT_TERMINAL_PROMPT=0", "GH_PROMPT_DISABLED=1")
 }
 
-func unitName(id string) string { return "lidless-task-" + id }
+func unitName(id string) string { return "doze-task-" + id }
 
 // dispatch feeds the FIFO queue to at most max_concurrent concurrent runs.
 func (d *Daemon) dispatch(ctx context.Context) {
@@ -93,7 +93,7 @@ func (d *Daemon) fail(id, msg string) {
 	}
 }
 
-// ensureWorktree creates worktrees/<id> on branch lidless/<id> (first run), or re-attaches
+// ensureWorktree creates worktrees/<id> on branch doze/<id> (first run), or re-attaches
 // the existing branch if the worktree was cleaned up before a follow-up.
 func (d *Daemon) ensureWorktree(t proto.Task, p proto.Project) error {
 	wt := d.worktree(t.ID)
@@ -171,7 +171,7 @@ func (d *Daemon) claudeArgs(t proto.Task, resume string) []string {
 }
 
 // startClaude launches claude. With systemd enabled it starts a transient user SERVICE
-// (the daemon itself is a system service in system.slice, and the lidless user manager cannot
+// (the daemon itself is a system service in system.slice, and the doze user manager cannot
 // adopt a process from there into a user scope, so --scope fails with EPERM). systemd-run
 // returns immediately; the returned channel closes once the unit has finished (polled
 // with systemctl). Stdout/stderr go straight to log.jsonl / stderr.log via
@@ -439,7 +439,7 @@ func (d *Daemon) finish(id string, rs *runState, hung bool, exitMsg string) {
 			log.Printf("finish %s: exclude: %v (skipping auto-commit)", id, exErr)
 		} else if out, _ := gitT(wt, "status", "--porcelain"); out != "" {
 			if _, err := gitT(wt, "add", "-A"); err == nil {
-				msg := []string{"commit", "-m", "chore(lidless): uncommitted changes from task " + id}
+				msg := []string{"commit", "-m", "chore(doze): uncommitted changes from task " + id}
 				if d.config().trailerOn() {
 					msg = append(msg, "-m", agentTrailer)
 				}
@@ -452,7 +452,7 @@ func (d *Daemon) finish(id string, rs *runState, hung bool, exitMsg string) {
 			}
 			if commits > 0 {
 				if subj, err := gitT(wt, "log", "--reverse", "--format=%s", t.BaseSHA+"..HEAD"); err == nil {
-					if first, _, _ := strings.Cut(subj, "\n"); strings.TrimSpace(first) != "" && !strings.HasPrefix(first, "chore(lidless):") {
+					if first, _, _ := strings.Cut(subj, "\n"); strings.TrimSpace(first) != "" && !strings.HasPrefix(first, "chore(doze):") {
 						title = proto.TitleFromCommit(first)
 					}
 				}
@@ -462,7 +462,7 @@ func (d *Daemon) finish(id string, rs *runState, hung bool, exitMsg string) {
 	hangMsg := fmt.Sprintf("claude produced no output for %dm (possible arm64 hang)", d.config().HangMinutes)
 	status, errMsg := finalStatus(rs, stopped, hung, hangMsg, exitMsg)
 	// Record the run's outcome but keep the task running while publishing: followers
-	// (lidless run -f, board_show, the web SSE) end on the terminal status, so the PR URL must be
+	// (doze run -f, board_show, the web SSE) end on the terminal status, so the PR URL must be
 	// in the row before status flips to done. publish is bounded by its own timeouts.
 	t, err := d.st.Mutate(id, func(t *proto.Task) {
 		t.Commits = commits

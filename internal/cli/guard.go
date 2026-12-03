@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// `lidless guard prompt|tool` are Claude Code hooks that make the board the default place
+// `doze guard prompt|tool` are Claude Code hooks that make the board the default place
 // where code work runs, so the laptop can sleep:
 //
 //   - UserPromptSubmit (`guard prompt`): inside a repo, adds a short instruction to every
@@ -38,7 +38,7 @@ type hookInput struct {
 
 func guardDir() string {
 	h, _ := os.UserHomeDir()
-	return filepath.Join(h, ".lidless", "guard")
+	return filepath.Join(h, ".doze", "guard")
 }
 
 func sessionFile(id string) string {
@@ -98,7 +98,7 @@ var guardTempDirs = []string{os.TempDir(), "/tmp", "/private/tmp", "/private/var
 
 func guardExempt(p string) bool {
 	h, _ := os.UserHomeDir()
-	for _, base := range append([]string{filepath.Join(h, ".claude"), filepath.Join(h, ".lidless")}, guardTempDirs...) {
+	for _, base := range append([]string{filepath.Join(h, ".claude"), filepath.Join(h, ".doze")}, guardTempDirs...) {
 		if base != "" && (p == base || strings.HasPrefix(p, strings.TrimRight(base, "/")+"/")) {
 			return true
 		}
@@ -107,14 +107,14 @@ func guardExempt(p string) bool {
 }
 
 func boardContext(root string) string {
-	return fmt.Sprintf(`[lidless board mode] Code work in this repo runs on the board so the laptop can sleep.
+	return fmt.Sprintf(`[doze board mode] Code work in this repo runs on the board so the laptop can sleep.
 For anything that edits files, runs builds/tests/installs, or does repo work: call the board_run tool with repo_path=%q and a self-contained prompt (the board agent cannot see this chat), reply with the task id in one line, and end your turn. Do not also do the work locally and do not poll; the user gets a phone notification when it finishes.
 Local Edit/Write in this repo is blocked. Read-only questions about the code may be answered locally. If the user wants local work they say "locally".`, root)
 }
 
 func cmdGuard(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: lidless guard prompt|tool  (Claude Code hooks; reads hook JSON on stdin)")
+		return fmt.Errorf("usage: doze guard prompt|tool  (Claude Code hooks; reads hook JSON on stdin)")
 	}
 	b, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
 	if err != nil {
@@ -188,7 +188,7 @@ func guardTool(in hookInput) map[string]any {
 	return map[string]any{"hookSpecificOutput": map[string]any{
 		"hookEventName":            "PreToolUse",
 		"permissionDecision":       "deny",
-		"permissionDecisionReason": fmt.Sprintf("lidless board mode: don't edit %s locally. Send the work to the board with board_run (repo_path=%q), report the task id, and end your turn. If the user explicitly wants this done on the laptop, they say \"locally\".", filepath.Base(p), root),
+		"permissionDecisionReason": fmt.Sprintf("doze board mode: don't edit %s locally. Send the work to the board with board_run (repo_path=%q), report the task id, and end your turn. If the user explicitly wants this done on the laptop, they say \"locally\".", filepath.Base(p), root),
 	}}
 }
 

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 const (

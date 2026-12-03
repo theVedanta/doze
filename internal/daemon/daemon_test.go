@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func TestParseAndStatus(t *testing.T) {
@@ -115,14 +115,14 @@ func TestNormalizeRemote(t *testing.T) {
 }
 
 func TestStoreCRUD(t *testing.T) {
-	st, err := OpenStore(filepath.Join(t.TempDir(), "lidless.db"))
+	st, err := OpenStore(filepath.Join(t.TempDir(), "doze.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer st.Close()
 	now := time.Now()
 	for i, id := range []string{"aaa", "bbb", "ccc"} {
-		if err := st.InsertTask(proto.Task{ID: id, Project: "p", Prompt: "x", Status: proto.StatusQueued, Branch: "lidless/" + id,
+		if err := st.InsertTask(proto.Task{ID: id, Project: "p", Prompt: "x", Status: proto.StatusQueued, Branch: "doze/" + id,
 			CreatedAt: now.Add(time.Duration(i) * time.Second), BaseSHA: "abc"}); err != nil {
 			t.Fatal(err)
 		}
@@ -268,7 +268,7 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatal("worktree still there")
 	}
 	p, _ := d.st.GetProject("proj")
-	if _, err := gitT(p.Mirror, "rev-parse", "--verify", "lidless/"+tk.ID); err != nil {
+	if _, err := gitT(p.Mirror, "rev-parse", "--verify", "doze/"+tk.ID); err != nil {
 		t.Fatal("branch gone")
 	}
 }
@@ -325,7 +325,7 @@ func TestWebAPI(t *testing.T) {
 	}
 	r, _ = http.Get(srv.URL + "/")
 	b, _ := io.ReadAll(r.Body)
-	if !strings.Contains(string(b), "<title>lidless</title>") {
+	if !strings.Contains(string(b), "<title>doze</title>") {
 		t.Fatal("index")
 	}
 }
@@ -338,11 +338,11 @@ func TestSocketRPC(t *testing.T) {
 	}
 	defer os.RemoveAll(short)
 	d.dir = short // unix socket paths are length-limited; mirrors already registered by absolute path
-	t.Setenv("LIDLESS_DATA_DIR", short)
+	t.Setenv("DOZE_DATA_DIR", short)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go d.serveSocket(ctx)
-	for i := 0; i < 50 && !fileExists(filepath.Join(short, "lidless.sock")); i++ {
+	for i := 0; i < 50 && !fileExists(filepath.Join(short, "doze.sock")); i++ {
 		time.Sleep(20 * time.Millisecond)
 	}
 	var out strings.Builder
@@ -362,7 +362,7 @@ func TestSocketRPC(t *testing.T) {
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 // TestCLIFlowSeams mimics what internal/cli does over the wire: projects.ensure, push main +
-// refs/lidless/base/<id> into the bare mirror, run with base_ref and a CLI-made hex id, then fetch lidless/<id>.
+// refs/doze/base/<id> into the bare mirror, run with base_ref and a CLI-made hex id, then fetch doze/<id>.
 // Also `-p <new>` on a fresh board auto-creates a seeded project.
 func TestCLIFlowSeams(t *testing.T) {
 	d, src := newTestDaemon(t)
@@ -372,13 +372,13 @@ func TestCLIFlowSeams(t *testing.T) {
 	}
 	id := "a1b2c3"
 	sh(t, src, "push", "-q", p.Mirror, "HEAD:refs/heads/main")
-	sh(t, src, "push", "-q", p.Mirror, "HEAD:refs/lidless/base/"+id)
-	tk, _, err := d.createRun(proto.Request{Op: "run", Project: p.Name, TaskID: id, BaseRef: "refs/lidless/base/" + id, Prompt: "say hi"})
+	sh(t, src, "push", "-q", p.Mirror, "HEAD:refs/doze/base/"+id)
+	tk, _, err := d.createRun(proto.Request{Op: "run", Project: p.Name, TaskID: id, BaseRef: "refs/doze/base/" + id, Prompt: "say hi"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	waitStatus(t, d, tk.ID, proto.StatusDone)
-	sh(t, src, "fetch", "-q", p.Mirror, "lidless/"+id+":lidless/"+id)
+	sh(t, src, "fetch", "-q", p.Mirror, "doze/"+id+":doze/"+id)
 	if _, err := d.cleanup(id); err != nil {
 		t.Fatal(err)
 	}

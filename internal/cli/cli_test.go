@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func TestNormalizeRemote(t *testing.T) {
@@ -196,10 +196,10 @@ func TestRealTaskVerbose(t *testing.T) {
 
 func TestFormatCard(t *testing.T) {
 	done := &proto.Task{ID: "37cb0d", Project: "demo-app", Status: proto.StatusDone, ElapsedSec: 165, CostUSD: 1.2979, Turns: 24,
-		Branch: "lidless/37cb0d", Result: "All **done**.", Commits: 2, Denials: []proto.Denial{{Tool: "Bash", Input: "python3 - <<'EOF'"}}}
+		Branch: "doze/37cb0d", Result: "All **done**.", Commits: 2, Denials: []proto.Denial{{Tool: "Bash", Input: "python3 - <<'EOF'"}}}
 	out := formatCard(done, []string{"abc1 feat: a", "def2 feat: b"}, "", false, true)
-	for _, want := range []string{"37cb0d · demo-app · done · 2m45s · $1.30 · 24 turns · lidless/37cb0d", "All **done**.",
-		"blocked: Bash  python3 - <<'EOF'", "  abc1 feat: a", "next: lidless pull 37cb0d  ·  lidless diff 37cb0d"} {
+	for _, want := range []string{"37cb0d · demo-app · done · 2m45s · $1.30 · 24 turns · doze/37cb0d", "All **done**.",
+		"blocked: Bash  python3 - <<'EOF'", "  abc1 feat: a", "next: doze pull 37cb0d  ·  doze diff 37cb0d"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("done card missing %q:\n%s", want, out)
 		}
@@ -208,12 +208,12 @@ func TestFormatCard(t *testing.T) {
 		t.Error("summary must not repeat the result")
 	}
 	ni := &proto.Task{ID: "a", Project: "p", Status: proto.StatusNeedsInput, Result: "Did it.\n\nWhich file?"}
-	if out := formatCard(ni, nil, "", false, false); !strings.Contains(out, "needs input: Which file?") || !strings.Contains(out, `next: lidless "<answer>" --continue a`) {
+	if out := formatCard(ni, nil, "", false, false); !strings.Contains(out, "needs input: Which file?") || !strings.Contains(out, `next: doze "<answer>" --continue a`) {
 		t.Errorf("needs_input:\n%s", out)
 	}
 	f := &proto.Task{ID: "b", Project: "p", Status: proto.StatusFailed, Error: "claude exited: boom\nmore"}
 	out = formatCard(f, nil, "l1\nl2", false, false)
-	if !strings.Contains(out, "failed: claude exited: boom") || !strings.Contains(out, "  l2") || !strings.Contains(out, "next: lidless logs b") {
+	if !strings.Contains(out, "failed: claude exited: boom") || !strings.Contains(out, "  l2") || !strings.Contains(out, "next: doze logs b") {
 		t.Errorf("failed:\n%s", out)
 	}
 	if out := formatCard(&proto.Task{ID: "c", Project: "p", Status: proto.StatusStopped}, nil, "", false, false); !strings.Contains(out, "stopped by you") {
@@ -225,7 +225,7 @@ func TestTaskBranchUsesStoredBranch(t *testing.T) {
 	if got := TaskBranch(&proto.Task{ID: "abc", Branch: "agent/abc"}); got != "agent/abc" {
 		t.Fatalf("got %q", got)
 	}
-	if got := TaskBranch(&proto.Task{ID: "abc"}); got != "lidless/abc" {
+	if got := TaskBranch(&proto.Task{ID: "abc"}); got != "doze/abc" {
 		t.Fatalf("fallback %q", got)
 	}
 }

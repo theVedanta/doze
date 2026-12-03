@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // digest returns the tasks whose state changed (ended, failed, needs input) after since.

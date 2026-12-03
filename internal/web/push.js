@@ -1,5 +1,5 @@
-// Web Push state for the lidless phone page. No UI of its own: the Settings page reads
-// window.lidlessPush.state() and calls toggle(); a "unopush" event on window says it changed.
+// Web Push state for the doze phone page. No UI of its own: the Settings page reads
+// window.dozePush.state() and calls toggle(); a "unopush" event on window says it changed.
 (() => {
 'use strict';
 const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -25,7 +25,7 @@ const sameKey = (s, key) => {
   const a = new Uint8Array(k), b = b64(key);
   return a.length === b.length && a.every((v, i) => v === b[i]);
 };
-const emit = () => window.dispatchEvent(new Event('lidlesspush'));
+const emit = () => window.dispatchEvent(new Event('dozepush'));
 
 // kind: on | off | blocked | ios | https | unsupported | loading
 function base() {
@@ -34,10 +34,10 @@ function base() {
     return {kind: 'https', label: 'Needs https', text: 'https is off on the board' + (info.https_error ? ': ' + info.https_error : '')};
   }
   if (!supported) {
-    if (ios && !standalone) return {kind: 'ios', label: 'Add to Home Screen first', text: 'Tap Share, then Add to Home Screen, then open lidless from there'};
+    if (ios && !standalone) return {kind: 'ios', label: 'Add to Home Screen first', text: 'Tap Share, then Add to Home Screen, then open doze from there'};
     return {kind: 'unsupported', label: 'Not supported', text: 'This browser cannot receive web push notifications'};
   }
-  if (Notification.permission === 'denied') return {kind: 'blocked', label: 'Blocked', text: 'Blocked by the browser. Allow notifications for lidless in Settings, then reopen it'};
+  if (Notification.permission === 'denied') return {kind: 'blocked', label: 'Blocked', text: 'Blocked by the browser. Allow notifications for doze in Settings, then reopen it'};
   if (!ready) return {kind: 'loading', label: 'Checking', text: 'Checking this device'};
   if (sub) return {kind: 'on', label: 'On', on: true, can: true, text: 'This device hears when a task finishes, fails or needs you'};
   return {kind: 'off', label: 'Off', can: true, text: 'Turn on to hear when a task finishes, fails or needs you'};
@@ -76,7 +76,7 @@ async function toggle() {
   busy = false; emit();
 }
 
-window.lidlessPush = {state, toggle, info: () => info};
+window.dozePush = {state, toggle, info: () => info};
 
 async function init() {
   try { info = await call('/api/push/key'); } catch (_) {}

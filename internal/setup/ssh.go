@@ -36,7 +36,7 @@ func installKeyWithPassword(user, host, password, pub string) error {
 	}
 	defer os.RemoveAll(dir)
 	askpass := filepath.Join(dir, "askpass.sh")
-	if err := os.WriteFile(askpass, []byte("#!/bin/sh\nprintf '%s\\n' \"$LIDLESS_SETUP_PW\"\n"), 0o700); err != nil {
+	if err := os.WriteFile(askpass, []byte("#!/bin/sh\nprintf '%s\\n' \"$DOZE_SETUP_PW\"\n"), 0o700); err != nil {
 		return err
 	}
 	cmd := exec.Command("ssh",
@@ -47,7 +47,7 @@ func installKeyWithPassword(user, host, password, pub string) error {
 		"-o", "ConnectTimeout=10",
 		"-o", "NumberOfPasswordPrompts=1",
 		user+"@"+host, installKeyCmd)
-	cmd.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force", "DISPLAY=:0", "LIDLESS_SETUP_PW="+password)
+	cmd.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force", "DISPLAY=:0", "DOZE_SETUP_PW="+password)
 	cmd.Stdin = strings.NewReader(pub + "\n")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

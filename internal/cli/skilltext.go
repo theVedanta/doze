@@ -1,24 +1,24 @@
 package cli
 
 const (
-	claudeMDBegin = "<!-- lidless:begin -->"
-	claudeMDEnd   = "<!-- lidless:end -->"
+	claudeMDBegin = "<!-- doze:begin -->"
+	claudeMDEnd   = "<!-- doze:end -->"
 )
 
 // claudeMDBlock is the managed block added to ~/.claude/CLAUDE.md.
 const claudeMDBlock = claudeMDBegin + `
-Execution target: board via the ` + "`lidless`" + ` skill / lidless MCP tools (board_run, board_tasks, board_show, ...). Code changes, builds and test runs go to the board; say "locally" to override.
+Execution target: board via the ` + "`doze`" + ` skill / doze MCP tools (board_run, board_tasks, board_show, ...). Code changes, builds and test runs go to the board; say "locally" to override.
 ` + claudeMDEnd
 
-// skillText is ~/.claude/skills/lidless/SKILL.md.
+// skillText is ~/.claude/skills/doze/SKILL.md.
 const skillText = `---
-name: lidless
+name: doze
 description: Default execution target for code work. Use for ANY request that edits code, runs builds or tests, or does repo work (fix, add, refactor, update, bump, write tests, changelog, ...) and for questions about running or finished board tasks ("status?", "how's it going", "what happened"). Sends the work to the board via the q MCP tools instead of doing it locally.
 ---
 
 # board: where code work runs
 
-The board runs Claude Code tasks in throwaway git worktrees and keeps going when the laptop sleeps. The ` + "`lidless`" + ` MCP server exposes it as ` + "`board_*`" + ` tools.
+The board runs Claude Code tasks in throwaway git worktrees and keeps going when the laptop sleeps. The ` + "`doze`" + ` MCP server exposes it as ` + "`board_*`" + ` tools.
 
 ## Default: send it to the board
 
@@ -48,5 +48,5 @@ If ` + "`board_show`" + ` reports status ` + "`needs_input`" + `, relay the ques
 
 ## When a task is done
 
-Give the user its PR link (` + "`pr_url`" + `). Offer ` + "`board_pull`" + ` (fetches branch lidless/<id> into the local repo) only when there is no PR.
+Give the user its PR link (` + "`pr_url`" + `). Offer ` + "`board_pull`" + ` (fetches branch doze/<id> into the local repo) only when there is no PR.
 `

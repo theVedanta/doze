@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 type ntfyRec struct {
@@ -254,7 +254,7 @@ func TestBudgetSetWritesConfig(t *testing.T) {
 		t.Fatalf("not reloaded: %+v", c)
 	}
 	// the per-task budget reaches claude
-	args := strings.Join(d.claudeArgs(proto.Task{ID: "x", Prompt: "p", Branch: "lidless/x"}, ""), " ")
+	args := strings.Join(d.claudeArgs(proto.Task{ID: "x", Prompt: "p", Branch: "doze/x"}, ""), " ")
 	if !strings.Contains(args, "--max-budget-usd 2") {
 		t.Fatalf("no --max-budget-usd in %s", args)
 	}

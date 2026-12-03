@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/cli"
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/cli"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 type tool struct {
@@ -47,14 +47,14 @@ func toolDefs() []tool {
 		{"board_logs", "Rendered transcript of a board task (default last 200 lines). Use only when show/result is not enough.",
 			obj([]string{"id"}, map[string]any{"id": str("task id"), "verbose": flag("full commands and tool results"), "tail_lines": num("lines from the end (default 200)")})},
 		{"board_stop", "Stop a running or queued board task.", idArg},
-		{"board_diff", "The diff a board task produced (git diff base..lidless/<id>), truncated to max_bytes.",
+		{"board_diff", "The diff a board task produced (git diff base..doze/<id>), truncated to max_bytes.",
 			obj([]string{"id"}, map[string]any{"id": str("task id"), "max_bytes": num("truncate output (default 60000)")})},
-		{"board_pull", "Fetch branch lidless/<id> from the board into the local repo (then `git switch lidless/<id>`). Offer this only when the task has no PR.",
+		{"board_pull", "Fetch branch doze/<id> from the board into the local repo (then `git switch doze/<id>`). Offer this only when the task has no PR.",
 			obj([]string{"id", "repo_path"}, map[string]any{"id": str("task id"), "repo_path": str("absolute path of the local git repo")})},
 		{"board_status", "board health: CPU, memory, temperature, disk free, running/queued tasks, versions. Also use to check the board is reachable.", obj(nil, map[string]any{})},
 		{"board_digest", "Summary of board tasks that finished, failed or need input recently (default last 24h; PR links included). Use for 'what happened while I was away'.",
 			obj(nil, map[string]any{"since": str("RFC3339 time or duration like 6h (default 24h)")})},
-		{"board_preview", "Start (or stop) a live preview of a board task's worktree: runs the project's dev command on the board and returns a URL on the board's Tailscale IP that opens on the user's phone. Auto-stops after 30 minutes. Only works for projects with a dev command (package.json dev/start, Makefile dev/run, or `lidless projects set <p> preview=...`). May take up to a few minutes on first start (dependency install).",
+		{"board_preview", "Start (or stop) a live preview of a board task's worktree: runs the project's dev command on the board and returns a URL on the board's Tailscale IP that opens on the user's phone. Auto-stops after 30 minutes. Only works for projects with a dev command (package.json dev/start, Makefile dev/run, or `doze projects set <p> preview=...`). May take up to a few minutes on first start (dependency install).",
 			obj([]string{"id"}, map[string]any{"id": str("task id"), "stop": flag("stop the preview instead of starting it")})},
 		scheduleToolDef(),
 	}
@@ -281,7 +281,7 @@ func (s *Server) callTool(name string, raw json.RawMessage) (string, error) {
 		}
 		s.markOK()
 		if resp.Preview == nil {
-			return "", errors.New("board daemon too old for preview; run lidless upgrade")
+			return "", errors.New("board daemon too old for preview; run doze upgrade")
 		}
 		return jsonText(map[string]any{"id": in.ID, "url": resp.Preview.URL, "cmd": resp.Preview.Cmd, "expires_at": resp.Preview.ExpiresAt}), nil
 

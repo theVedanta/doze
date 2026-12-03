@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 // The UNO Q shows up over USB-C as an adb device. adb is the only thing setup needs from
-// the Android platform-tools; when it is missing it is fetched once into ~/.lidless.
+// the Android platform-tools; when it is missing it is fetched once into ~/.doze.
 
 func adbLocal() string {
 	exe := "adb"
@@ -51,7 +51,7 @@ func platformToolsURL() (string, error) {
 	return "", errors.New("no prebuilt adb for this platform; install it with your package manager (e.g. sudo apt install adb)")
 }
 
-// fetchADB downloads platform-tools and unpacks it into ~/.lidless/platform-tools.
+// fetchADB downloads platform-tools and unpacks it into ~/.doze/platform-tools.
 func fetchADB() error {
 	url, err := platformToolsURL()
 	if err != nil {

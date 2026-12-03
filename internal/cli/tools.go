@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/remote"
-	"github.com/theVedanta/lidless/internal/setup"
+	"github.com/theVedanta/doze/internal/remote"
+	"github.com/theVedanta/doze/internal/setup"
 )
 
 // boardEnv is prepended to every tool command run on the board: user-level installs
@@ -21,7 +21,7 @@ type boardTool struct {
 	Install string
 }
 
-// boardTools is THE list of tools `lidless config push` provisions, in install order.
+// boardTools is THE list of tools `doze config push` provisions, in install order.
 // Adding a tool is one line here.
 var boardTools = []boardTool{
 	{"node", `node -v`, installNode},
@@ -115,7 +115,7 @@ func (t *setupTools) ok(name, _ string) {
 }
 func (t *setupTools) fail(name, reason string) {
 	t.bad++
-	t.r.Fail("board tool "+name, reason, "re-run `lidless setup` (or `lidless config push --tools-only`)")
+	t.r.Fail("board tool "+name, reason, "re-run `doze setup` (or `doze config push --tools-only`)")
 }
 
 func setupBoardTools(cfg *remote.Config, r setup.Reporter) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // ntfyMsg is one notification. Tags and Actions only apply to ntfy; Group is the Web
@@ -65,7 +65,7 @@ func (d *Daemon) webBase() string {
 //
 //	title: demo-app · Add contributing section
 //	body:  Done in 24s · 1 commit · $0.21 · from Claude
-//	       PR #2 · lidless/04b6be
+//	       PR #2 · doze/04b6be
 //	       <first lines of the agent's summary, or the question / error>
 func (d *Daemon) notify(t proto.Task) {
 	if !d.notifyEnabled() {
@@ -120,7 +120,7 @@ func notifyMsg(t proto.Task, web string) (ntfyMsg, bool) {
 	}
 	lines := []string{strings.Join(facts, " · ")}
 
-	branch := firstNonEmpty(t.Branch, "lidless/"+t.ID)
+	branch := firstNonEmpty(t.Branch, "doze/"+t.ID)
 	switch {
 	case t.PRURL != "":
 		lines = append(lines, strings.TrimSpace("PR "+proto.PRNumber(t.PRURL)+" · "+branch))
@@ -155,7 +155,7 @@ func notifyMsg(t proto.Task, web string) (ntfyMsg, bool) {
 		Tags:     tag,
 		Priority: prio,
 		Click:    t.PRURL,
-		Group:    "lidless-" + t.ID,
+		Group:    "doze-" + t.ID,
 	}
 	if m.Click == "" && web != "" {
 		m.Click = web + "/#" + t.ID
@@ -233,12 +233,12 @@ func (d *Daemon) backfillTitles() {
 		if err != nil || p.Mirror == "" {
 			continue
 		}
-		out, err := gitT(p.Mirror, "log", "--reverse", "--format=%s", t.BaseSHA+".."+firstNonEmpty(t.Branch, "lidless/"+t.ID))
+		out, err := gitT(p.Mirror, "log", "--reverse", "--format=%s", t.BaseSHA+".."+firstNonEmpty(t.Branch, "doze/"+t.ID))
 		if err != nil {
 			continue
 		}
 		first, _, _ := strings.Cut(out, "\n")
-		if strings.TrimSpace(first) == "" || strings.HasPrefix(first, "chore(lidless):") {
+		if strings.TrimSpace(first) == "" || strings.HasPrefix(first, "chore(doze):") {
 			continue
 		}
 		title := proto.TitleFromCommit(first)

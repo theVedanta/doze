@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 const b32 = "abcdefghijklmnopqrstuvwxyz234567"
@@ -91,7 +91,7 @@ func (d *Daemon) createRun(req proto.Request) (proto.Task, int64, error) {
 	defer l.RUnlock()
 	p, err := d.st.GetProject(pname)
 	if errors.Is(err, ErrNotFound) && req.BaseRef == "" {
-		// `lidless -p <new> "..."` on a fresh board: create an empty project with an initial commit.
+		// `doze -p <new> "..."` on a fresh board: create an empty project with an initial commit.
 		p, err = d.createSeededProject(pname)
 	}
 	if err != nil {
@@ -216,7 +216,7 @@ func (d *Daemon) cleanup(id string) (proto.Task, error) {
 		_, _ = gitT(p.Mirror, "worktree", "remove", "--force", d.worktree(id))
 		_, _ = gitT(p.Mirror, "worktree", "prune")
 		// the base ref the CLI pushed is no longer needed (BaseSHA is kept on the task).
-		_, _ = gitT(p.Mirror, "update-ref", "-d", "refs/lidless/base/"+id)
+		_, _ = gitT(p.Mirror, "update-ref", "-d", "refs/doze/base/"+id)
 	}
 	_ = os.RemoveAll(d.worktree(id))
 	return d.st.Mutate(id, func(t *proto.Task) { t.Cleaned = true })

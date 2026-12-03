@@ -1,4 +1,4 @@
-// Package cli implements the laptop-side lidless command line.
+// Package cli implements the laptop-side doze command line.
 package cli
 
 import (
@@ -13,8 +13,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 // ErrSilent makes the process exit 1 without printing anything more (the reason was
@@ -33,7 +33,7 @@ func Main(args []string) error {
 		fmt.Print(usage)
 		return nil
 	case "version", "--version":
-		fmt.Println("lidless " + proto.Version)
+		fmt.Println("doze " + proto.Version)
 		return nil
 	case "ls":
 		return cmdLs()
@@ -81,7 +81,7 @@ func Main(args []string) error {
 		if len(rest) > 0 && rest[0] == "push" {
 			return cmdConfigPush(rest[1:])
 		}
-		return errors.New("usage: lidless config push [--dry-run]")
+		return errors.New("usage: doze config push [--dry-run]")
 	case "upgrade":
 		return cmdUpgrade(rest)
 	}
@@ -127,7 +127,7 @@ type runOpts struct {
 
 func parseRunArgs(args []string) (runOpts, error) {
 	var o runOpts
-	fs := flag.NewFlagSet("lidless", flag.ContinueOnError)
+	fs := flag.NewFlagSet("doze", flag.ContinueOnError)
 	fs.StringVar(&o.project, "p", "", "")
 	fs.StringVar(&o.project, "project", "", "")
 	fs.StringVar(&o.cont, "continue", "", "")
@@ -139,7 +139,7 @@ func parseRunArgs(args []string) (runOpts, error) {
 	}
 	o.prompt = strings.TrimSpace(strings.Join(pos, " "))
 	if o.prompt == "" {
-		return o, errors.New("missing prompt; see `lidless help`")
+		return o, errors.New("missing prompt; see `doze help`")
 	}
 	return o, nil
 }
@@ -171,7 +171,7 @@ func cmdRun(args []string) error {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-sig
-		fmt.Printf("\ndetached — task %s keeps running. `lidless attach %s`\n", cur, cur)
+		fmt.Printf("\ndetached — task %s keeps running. `doze attach %s`\n", cur, cur)
 		os.Exit(0)
 	}()
 	announced := false
@@ -352,7 +352,7 @@ func cmdLogs(args []string, attach bool) error {
 	signal.Notify(sig, os.Interrupt)
 	go func() {
 		<-sig
-		fmt.Printf("\ndetached — task %s keeps running. `lidless attach %s`\n", id, id)
+		fmt.Printf("\ndetached — task %s keeps running. `doze attach %s`\n", id, id)
 		os.Exit(0)
 	}()
 	var final *proto.Task
@@ -474,10 +474,10 @@ func cmdPull(args []string) error {
 	}
 	br := TaskBranch(resp.Task)
 	if root == "" {
-		// Not in a repo (e.g. a board-only project like `lidless -p demo`): clone it into ./<project>.
+		// Not in a repo (e.g. a board-only project like `doze -p demo`): clone it into ./<project>.
 		dir := resp.Task.Project
 		if _, err := os.Stat(dir); err == nil {
-			return fmt.Errorf("not in a git repo and ./%s already exists; run `lidless pull %s` inside it", dir, id)
+			return fmt.Errorf("not in a git repo and ./%s already exists; run `doze pull %s` inside it", dir, id)
 		}
 		if _, err := git("", sshEnv(), "clone", "--quiet", "--branch", br, cfg.MirrorURL(resp.Task.Project), dir); err != nil {
 			return err
@@ -497,7 +497,7 @@ func cmdPull(args []string) error {
 
 func cmdProjects(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: lidless projects add <git-url|.> | lidless projects ls | lidless projects set <name> key=value...")
+		return errors.New("usage: doze projects add <git-url|.> | doze projects ls | doze projects set <name> key=value...")
 	}
 	cfg, err := load()
 	if err != nil {
@@ -530,7 +530,7 @@ func cmdProjects(args []string) error {
 		return nil
 	case "set":
 		if len(args) < 3 {
-			return errors.New("usage: lidless projects set <name> publish=pr|push|off [preview=<cmd>] [origin=<url>]")
+			return errors.New("usage: doze projects set <name> publish=pr|push|off [preview=<cmd>] [origin=<url>]")
 		}
 		settings := map[string]string{}
 		for _, kv := range args[2:] {
@@ -556,7 +556,7 @@ func cmdProjects(args []string) error {
 			return err
 		}
 		if len(pos) != 1 {
-			return errors.New("usage: lidless projects add <git-url|.>")
+			return errors.New("usage: doze projects add <git-url|.>")
 		}
 		if pos[0] == "." {
 			root := repoRoot()

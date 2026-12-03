@@ -1,9 +1,9 @@
 package daemon
 
-// Self-update: the board rebuilds lidless from its own GitHub repo (config self_repo) and
-// restarts into it, so a board task that changes lidless can ship it without the laptop.
+// Self-update: the board rebuilds doze from its own GitHub repo (config self_repo) and
+// restarts into it, so a board task that changes doze can ship it without the laptop.
 // Building needs Go on the board (~/.local/bin/go); installing uses the same sudo rule
-// as `lidless upgrade` from the laptop. Running tasks survive the restart (they run in their
+// as `doze upgrade` from the laptop. Running tasks survive the restart (they run in their
 // own systemd units and are re-adopted).
 
 import (
@@ -18,10 +18,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
-const selfUpgradeName = "lidless-upgrade" // matches the sudoers rule written by bootstrap
+const selfUpgradeName = "doze-upgrade" // matches the sudoers rule written by bootstrap
 
 var selfUpdateMu sync.Mutex
 
@@ -35,14 +35,14 @@ type SelfUpdateResult struct {
 	UpToDate bool   `json:"up_to_date,omitempty"`
 }
 
-// selfRestart installs <data>/lidless-upgrade and restarts the service; swapped in tests.
+// selfRestart installs <data>/doze-upgrade and restarts the service; swapped in tests.
 var selfRestart = func(bin string) error {
-	inst := exec.Command("sudo", "-n", "/usr/bin/install", "-m", "0755", bin, "/usr/local/bin/lidless")
+	inst := exec.Command("sudo", "-n", "/usr/bin/install", "-m", "0755", bin, "/usr/local/bin/doze")
 	if out, err := inst.CombinedOutput(); err != nil {
 		return fmt.Errorf("install: %s", firstLine(string(out), err))
 	}
 	// systemd queues the restart job; this process is stopped as part of it.
-	rs := exec.Command("sudo", "-n", "/usr/bin/systemctl", "restart", "lidless")
+	rs := exec.Command("sudo", "-n", "/usr/bin/systemctl", "restart", "doze")
 	if err := rs.Start(); err != nil {
 		return fmt.Errorf("restart: %w", err)
 	}
@@ -50,7 +50,7 @@ var selfRestart = func(bin string) error {
 	return nil
 }
 
-// selfUpdate fetches the default branch of self_repo, builds lidless for this machine and,
+// selfUpdate fetches the default branch of self_repo, builds doze for this machine and,
 // unless it is the running version already (or force), installs it and restarts.
 func (d *Daemon) selfUpdate(ctx context.Context, force bool) (SelfUpdateResult, error) {
 	if !selfUpdateMu.TryLock() {
@@ -96,8 +96,8 @@ func (d *Daemon) selfUpdate(ctx context.Context, force bool) (SelfUpdateResult, 
 	bctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(bctx, goBin, "build", "-trimpath",
-		"-ldflags", "-s -w -X github.com/theVedanta/lidless/internal/proto.Version="+sha,
-		"-o", out+".new", "./cmd/lidless")
+		"-ldflags", "-s -w -X github.com/theVedanta/doze/internal/proto.Version="+sha,
+		"-o", out+".new", "./cmd/doze")
 	cmd.Dir = src
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "PATH="+taskPath())
 	if b, err := cmd.CombinedOutput(); err != nil {
@@ -134,13 +134,13 @@ func isExec(p string) bool {
 	return err == nil && !st.IsDir() && st.Mode()&0o111 != 0
 }
 
-// isSelfProject reports whether p is the repo lidless itself is built from (config self_repo).
+// isSelfProject reports whether p is the repo doze itself is built from (config self_repo).
 func (d *Daemon) isSelfProject(p proto.Project) bool {
 	self := proto.NormalizeRemote(d.config().SelfRepo)
 	return self != "" && (proto.NormalizeRemote(p.Origin) == self || proto.NormalizeRemote(p.Remote) == self)
 }
 
-// selfUpdateAfterTask ships a task's change to lidless: it waits for the task row to be final
+// selfUpdateAfterTask ships a task's change to doze: it waits for the task row to be final
 // (so the restart never interrupts its bookkeeping), then rebuilds and restarts.
 var selfUpdateAfterTaskDelay = 5 * time.Second
 
@@ -150,7 +150,7 @@ func (d *Daemon) selfUpdateAfterTask(id string) {
 	switch {
 	case err != nil:
 		log.Printf("self-update after %s: %v", id, err)
-		d.notifyText("lidless: self-update failed", fmt.Sprintf("Task %s pushed to main, but the board could not update itself: %v", id, err), "warning")
+		d.notifyText("doze: self-update failed", fmt.Sprintf("Task %s pushed to main, but the board could not update itself: %v", id, err), "warning")
 	case res.Restart:
 		log.Printf("self-update after %s: restarting into %s", id, res.To)
 	}

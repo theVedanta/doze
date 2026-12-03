@@ -9,16 +9,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 var branchPrefixRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
 
-// branchFor is the task branch name: config branch_prefix (default "lidless/") + id.
+// branchFor is the task branch name: config branch_prefix (default "doze/") + id.
 func (d *Daemon) branchFor(id string) string {
 	p := d.config().BranchPrefix
 	if p == "" || !branchPrefixRe.MatchString(p) || strings.Contains(p, "..") {
-		p = "lidless/"
+		p = "doze/"
 	}
 	return p + id
 }
@@ -106,7 +106,7 @@ func (d *Daemon) ensureProject(req proto.Request) (proto.Project, error) {
 	if err != nil {
 		return p, err
 	}
-	// The CLI/MCP pushes refs/lidless/base/<id> into the mirror right after this and then sends
+	// The CLI/MCP pushes refs/doze/base/<id> into the mirror right after this and then sends
 	// `run`: mark the project used so gc's recently-used guard keeps the mirror meanwhile.
 	d.st.TouchProject(p.Name)
 	origin := proto.HTTPSOrigin(req.OriginURL)
@@ -120,7 +120,7 @@ func (d *Daemon) ensureProject(req proto.Request) (proto.Project, error) {
 }
 
 // fetchBase fetches origin's default branch into refs/remotes/origin/<default> (an explicit
-// refspec, so no local lidless/* branch is ever touched) and returns that ref.
+// refspec, so no local doze/* branch is ever touched) and returns that ref.
 func (d *Daemon) fetchBase(p proto.Project) (string, error) {
 	def := p.DefaultBranch
 	if def == "" {

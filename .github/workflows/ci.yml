@@ -47,4 +47,4 @@ jobs:
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-        run: CGO_ENABLED=0 go build -trimpath -o /dev/null ./cmd/lidless
+        run: CGO_ENABLED=0 go build -trimpath -o /dev/null ./cmd/doze

@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 const (
@@ -240,7 +240,7 @@ func (d *Daemon) startPreview(ctx context.Context, id string) (proto.Preview, er
 	}
 	spec, ok := detectPreview(wt, p.PreviewCmd)
 	if !ok {
-		return proto.Preview{}, fmt.Errorf("no dev command found for %s (package.json dev/start, Makefile dev/run); set one with: lidless projects set %s preview=\"<cmd>\"", t.Project, t.Project)
+		return proto.Preview{}, fmt.Errorf("no dev command found for %s (package.json dev/start, Makefile dev/run); set one with: doze projects set %s preview=\"<cmd>\"", t.Project, t.Project)
 	}
 	host := d.previewHost()
 	if host == "" {

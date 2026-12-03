@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/web"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/web"
 )
 
 // syncOrigin/fetchBase/setProject must not clobber gc's columns with a stale row copy.
@@ -60,7 +60,7 @@ func TestMirrorSafeToEvictHonoursBranchPrefix(t *testing.T) {
 	}
 	// a task created under another prefix earlier is still checked via its stored Branch
 	d.cfgMu.Lock()
-	d.cfg.BranchPrefix = "lidless/"
+	d.cfg.BranchPrefix = "doze/"
 	d.cfgMu.Unlock()
 	now := time.Now()
 	d.st.InsertTask(proto.Task{ID: "abc123", Project: "pfx", Prompt: "x", Status: proto.StatusDone,
@@ -103,13 +103,13 @@ func writeGz(t *testing.T, path, content string) {
 	}
 }
 
-// gc-archived logs stay readable (lidless logs, web SSE) and a follow-up restores them.
+// gc-archived logs stay readable (doze logs, web SSE) and a follow-up restores them.
 func TestGzippedLogReadableAndRestored(t *testing.T) {
 	d, _ := newTestDaemon(t)
 	now := time.Now()
 	id := "oldgz"
 	os.MkdirAll(d.taskDir(id), 0o755)
-	d.st.InsertTask(proto.Task{ID: id, Project: "proj", Prompt: "x", Status: proto.StatusDone, Branch: "lidless/" + id,
+	d.st.InsertTask(proto.Task{ID: id, Project: "proj", Prompt: "x", Status: proto.StatusDone, Branch: "doze/" + id,
 		CreatedAt: now, EndedAt: &now})
 	writeGz(t, d.logPath(id)+".gz", "{\"a\":1}\n{\"b\":2}\n")
 	for _, follow := range []bool{false, true} {
@@ -128,7 +128,7 @@ func TestGzippedLogReadableAndRestored(t *testing.T) {
 }
 
 // The PR URL must already be on the task when its status first reads done, so followers
-// (lidless run -f / board_show / web SSE end frame) show it.
+// (doze run -f / board_show / web SSE end frame) show it.
 func TestPublishCompletesBeforeDone(t *testing.T) {
 	d, _, _ := publishEnv(t)
 	tk, _, err := d.createRun(proto.Request{Project: "proj", Prompt: "do the thing"})

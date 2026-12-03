@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 var prURLRe = regexp.MustCompile(`https?://[^\s]+/pull/\d+`)
@@ -69,7 +69,7 @@ func (d *Daemon) publish(t proto.Task) proto.Task {
 	repo := ghRepoOf(p.Origin)
 	if mode == "pr" && repo != "" {
 		if out, err := runGH(ctx, "", "", "gh", "auth", "token", "--hostname", "github.com"); err != nil || out == "" {
-			return setErr("not logged in to GitHub on the board; run `lidless auth push`")
+			return setErr("not logged in to GitHub on the board; run `doze auth push`")
 		}
 	}
 	// make sure the origin remote exists and the default branch is known
@@ -177,7 +177,7 @@ func prBody(t proto.Task, commits []string) string {
 		b.WriteString("\n")
 	}
 	fmt.Fprintf(&b, "Task `%s` · $%.2f · %d turns\n\n---\n", t.ID, t.CostUSD, t.Turns)
-	b.WriteString("Opened as a draft by lidless from task `" + t.ID + "`. Review before merging.\n")
+	b.WriteString("Opened as a draft by doze from task `" + t.ID + "`. Review before merging.\n")
 	return b.String()
 }
 

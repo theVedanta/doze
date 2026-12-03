@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 const mb = 1 << 20
@@ -104,12 +104,12 @@ func addWT(t *testing.T, d *Daemon, proj, id string, st proto.TaskStatus, endedA
 		t.Fatal(err)
 	}
 	wt := d.worktree(id)
-	if _, err := gitT(p.Mirror, "worktree", "add", "-q", "-b", "lidless/"+id, wt, sha); err != nil {
+	if _, err := gitT(p.Mirror, "worktree", "add", "-q", "-b", "doze/"+id, wt, sha); err != nil {
 		t.Fatal(err)
 	}
 	ballast(t, filepath.Join(wt, "ballast.bin"), mbs)
 	ended := time.Now().Add(-endedAgo)
-	tk := proto.Task{ID: id, Project: proj, Prompt: "x", Status: st, Branch: "lidless/" + id,
+	tk := proto.Task{ID: id, Project: proj, Prompt: "x", Status: st, Branch: "doze/" + id,
 		CreatedAt: ended.Add(-time.Minute), BaseSHA: sha, EndedAt: &ended}
 	if pushed {
 		tk.PushedAt = &ended
@@ -234,10 +234,10 @@ func TestGCUnpushedOldRemovedYoungKept(t *testing.T) {
 		t.Fatal("old unpushed removed, young unpushed kept")
 	}
 	p := mustProject(t, d, "proj")
-	if out, err := gitT(p.Mirror, "show", "lidless/oldunp:notes.txt"); err != nil || out != "keep me" {
+	if out, err := gitT(p.Mirror, "show", "doze/oldunp:notes.txt"); err != nil || out != "keep me" {
 		t.Fatalf("uncommitted work lost: %q %v", out, err)
 	}
-	if _, err := gitT(p.Mirror, "rev-parse", "--verify", "lidless/younunp"); err != nil {
+	if _, err := gitT(p.Mirror, "rev-parse", "--verify", "doze/younunp"); err != nil {
 		t.Fatal("branch must stay in mirror")
 	}
 	// local-only project: warned about, never evicted
@@ -276,11 +276,11 @@ func TestGCMirrorEvictionRulesAndLRU(t *testing.T) {
 	recent, _ := addOriginProject(t, d, src, "recentp")
 
 	// okA: a pushed young branch (on origin at same tip) and an old unpushed one -> safe
-	mkBranch(t, okA.Mirror, "lidless/pushed", time.Hour)
-	sh(t, okA.Mirror, "push", "-q", originA, "lidless/pushed")
-	mkBranch(t, okA.Mirror, "lidless/old", 30*24*time.Hour)
+	mkBranch(t, okA.Mirror, "doze/pushed", time.Hour)
+	sh(t, okA.Mirror, "push", "-q", originA, "doze/pushed")
+	mkBranch(t, okA.Mirror, "doze/old", 30*24*time.Hour)
 	// young: unpushed young branch -> blocked
-	mkBranch(t, young.Mirror, "lidless/fresh", time.Hour)
+	mkBranch(t, young.Mirror, "doze/fresh", time.Hour)
 	// busy: queued task
 	addWT(t, d, "busyp", "bq", proto.StatusQueued, 0, false, 1)
 	_ = busy
@@ -356,7 +356,7 @@ func TestGCLogsGzipThenDelete(t *testing.T) {
 	d.gcx.caches = func() []gcItem { return nil }
 	mk := func(id string, ago time.Duration) {
 		ended := time.Now().Add(-ago)
-		tk := proto.Task{ID: id, Project: "proj", Prompt: "x", Status: proto.StatusDone, Branch: "lidless/" + id,
+		tk := proto.Task{ID: id, Project: "proj", Prompt: "x", Status: proto.StatusDone, Branch: "doze/" + id,
 			CreatedAt: ended.Add(-time.Minute), EndedAt: &ended}
 		if err := d.st.InsertTask(tk); err != nil {
 			t.Fatal(err)
@@ -454,7 +454,7 @@ func TestEnsureSpace(t *testing.T) {
 	}
 	d.gcx.fs = fixedFS{0.5} // below min_free_gb(3), nothing evictable
 	err := d.ensureSpace(context.Background(), 0)
-	if err == nil || !strings.Contains(err.Error(), "disk full: freed 0.0 GB, need 3.0 GB") || !strings.Contains(err.Error(), "lidless gc --log") {
+	if err == nil || !strings.Contains(err.Error(), "disk full: freed 0.0 GB, need 3.0 GB") || !strings.Contains(err.Error(), "doze gc --log") {
 		t.Fatalf("err %v", err)
 	}
 	if err := d.ensureSpace(context.Background(), 20); err == nil {
@@ -474,7 +474,7 @@ func TestTaskFailsFastWhenDiskFull(t *testing.T) {
 	for time.Now().Before(deadline) {
 		got, _ := d.st.GetTask(tk.ID)
 		if got.Status == proto.StatusFailed {
-			if !strings.Contains(got.Error, "disk full:") || !strings.Contains(got.Error, "lidless gc --log") {
+			if !strings.Contains(got.Error, "disk full:") || !strings.Contains(got.Error, "doze gc --log") {
 				t.Fatalf("error %q", got.Error)
 			}
 			return

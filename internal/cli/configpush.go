@@ -13,8 +13,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/daemon"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/daemon"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 const boardClaude = "$HOME/.local/bin/claude"
@@ -116,8 +116,8 @@ func tarSkip(rel string) bool {
 	if rel == "skills/synced" || strings.HasPrefix(rel, "skills/synced/") {
 		return true
 	}
-	// the lidless-managed skill must not reach the board (the board agent must not recurse)
-	if rel == "skills/lidless" || strings.HasPrefix(rel, "skills/lidless/") {
+	// the doze-managed skill must not reach the board (the board agent must not recurse)
+	if rel == "skills/doze" || strings.HasPrefix(rel, "skills/doze/") {
 		return true
 	}
 	for _, p := range strings.Split(rel, "/") {
@@ -183,7 +183,7 @@ func addTree(tw *tar.Writer, root, rel string, st *tarStats, depth int) error {
 			}
 		}
 	case fi.Mode().IsRegular():
-		if rel == "CLAUDE.md" { // strip the lidless-managed block before sending
+		if rel == "CLAUDE.md" { // strip the doze-managed block before sending
 			raw, err := os.ReadFile(full)
 			if err != nil {
 				return err
@@ -234,10 +234,10 @@ os.makedirs(os.path.dirname(p), exist_ok=True)
 json.dump(d, open(p, "w"), indent=2)
 `
 
-// mergeConfigPy unions the default allowed_tools (stdin) into ~/.lidless/config.json: existing
+// mergeConfigPy unions the default allowed_tools (stdin) into ~/.doze/config.json: existing
 // entries keep their order, missing defaults are appended. Prints the number added.
 const mergeConfigPy = `import json, os, sys
-p = os.path.expanduser("~/.lidless/config.json")
+p = os.path.expanduser("~/.doze/config.json")
 try:
     d = json.load(open(p))
 except Exception:
@@ -288,7 +288,7 @@ func firstErrLine(out string, err error) string {
 	return "unknown error"
 }
 
-// board runs a shell command on the board as the lidless user.
+// board runs a shell command on the board as the doze user.
 func board(cfg *remote.Config, stdin io.Reader, script string) (string, error) {
 	cmd := remote.SSH(cfg.User, cfg.Host, false, script)
 	cmd.Stdin = stdin

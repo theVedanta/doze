@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/web"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/web"
 )
 
 func (d *Daemon) webHandler() http.Handler {
@@ -292,7 +292,7 @@ func (d *Daemon) serveWeb(ctx context.Context) {
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil && d.webAddr == "" && d.config().WebPort == 80 {
-		// No CAP_NET_BIND_SERVICE on this install (older lidless.service): keep the old port.
+		// No CAP_NET_BIND_SERVICE on this install (older doze.service): keep the old port.
 		log.Printf("web: listen %s: %v; falling back to port %d", addr, err, fallbackWebPort)
 		h, _, _ := net.SplitHostPort(addr)
 		addr = net.JoinHostPort(h, fmt.Sprint(fallbackWebPort))

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func TestSelfUpdateNeedsRepo(t *testing.T) {
@@ -26,15 +26,15 @@ func TestSelfUpdateNeedsRepo(t *testing.T) {
 func TestSelfUpdatePromptOnlyWithRepo(t *testing.T) {
 	d, _ := newTestDaemon(t)
 	d.webURL.Store("https://uno.example")
-	args := strings.Join(d.claudeArgs(proto.Task{ID: "x", Branch: "lidless/x", Prompt: "hi"}, ""), " ")
+	args := strings.Join(d.claudeArgs(proto.Task{ID: "x", Branch: "doze/x", Prompt: "hi"}, ""), " ")
 	if strings.Contains(args, "self-update") || !strings.Contains(args, "not limited to PRs") {
 		t.Fatalf("args: %s", args)
 	}
 	d.cfgMu.Lock()
 	d.cfg.SelfRepo = "https://github.com/me/q.git"
 	d.cfgMu.Unlock()
-	args = strings.Join(d.claudeArgs(proto.Task{ID: "x", Branch: "lidless/x", Prompt: "hi"}, ""), " ")
-	if !strings.Contains(args, "This board runs lidless from https://github.com/me/q.git") {
+	args = strings.Join(d.claudeArgs(proto.Task{ID: "x", Branch: "doze/x", Prompt: "hi"}, ""), " ")
+	if !strings.Contains(args, "This board runs doze from https://github.com/me/q.git") {
 		t.Fatalf("args: %s", args)
 	}
 }

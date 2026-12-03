@@ -4,7 +4,7 @@ package daemon
 // a secure origin, and iOS only delivers push to a home-screen web app, so the phone page
 // needs a real certificate. Tailscale issues one for <host>.<tailnet>.ts.net (Let's
 // Encrypt) via `tailscale cert`, which needs HTTPS certificates enabled for the tailnet and
-// the lidless user to be a Tailscale operator (`tailscale set --operator=lidless`).
+// the doze user to be a Tailscale operator (`tailscale set --operator=doze`).
 
 import (
 	"context"
@@ -36,7 +36,7 @@ type tlsState struct {
 	host atomic.Value // string: MagicDNS name on the certificate
 
 	mu      sync.Mutex
-	err     string // why https is off (shown on the page and in lidless status)
+	err     string // why https is off (shown on the page and in doze status)
 	lastLog string
 }
 
@@ -207,7 +207,7 @@ func certErrReason(out string, err error) string {
 	low := strings.ToLower(out)
 	switch {
 	case strings.Contains(low, "access denied") || strings.Contains(low, "permission denied") || strings.Contains(low, "operator"):
-		return line + " (fix: sudo tailscale set --operator=lidless)"
+		return line + " (fix: sudo tailscale set --operator=doze)"
 	case strings.Contains(low, "https certificates") || strings.Contains(low, "does not support") || strings.Contains(low, "not enabled"):
 		return line + " (fix: enable HTTPS certificates in the Tailscale admin console, DNS page)"
 	}

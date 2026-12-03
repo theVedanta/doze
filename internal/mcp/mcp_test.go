@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/cli"
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/cli"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 type fakeBoard struct {
@@ -68,7 +68,7 @@ func byID(rs []map[string]any, id float64) map[string]any {
 func newServer(b *fakeBoard) *Server {
 	return &Server{Board: b,
 		Start: func(o cli.StartOpts) (proto.Task, string, error) {
-			return proto.Task{ID: "abc123", Project: "proj", Branch: "lidless/abc123", Status: proto.StatusQueued}, "uncommitted changes are not sent", nil
+			return proto.Task{ID: "abc123", Project: "proj", Branch: "doze/abc123", Status: proto.StatusQueued}, "uncommitted changes are not sent", nil
 		},
 		Pull: func(id, repo string) (string, error) { return "pulled " + id, nil },
 	}

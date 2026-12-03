@@ -12,14 +12,14 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 const authUsage = `usage:
-  lidless auth push [--token-stdin] [--host H]   copy this laptop's gh login + git identity to the board
-  lidless auth login                             log in to GitHub on the board itself (device code)
-  lidless auth status                            show the board's gh account, git/jj identity, credential helper
+  doze auth push [--token-stdin] [--host H]   copy this laptop's gh login + git identity to the board
+  doze auth login                             log in to GitHub on the board itself (device code)
+  doze auth status                            show the board's gh account, git/jj identity, credential helper
 `
 
 var hostRe = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$`)
@@ -100,12 +100,12 @@ func cmdAuthPush(args []string) error {
 		}
 	} else {
 		if !isGH {
-			return fmt.Errorf("for %s pass a token: echo $TOKEN | lidless auth push --host %s --token-stdin", *host, *host)
+			return fmt.Errorf("for %s pass a token: echo $TOKEN | doze auth push --host %s --token-stdin", *host, *host)
 		}
 		out, err := exec.Command("gh", "auth", "token", "--hostname", "github.com").Output()
 		token = strings.TrimSpace(string(out))
 		if err != nil || token == "" {
-			return errors.New("gh is not logged in on this laptop; run `gh auth login`, or `lidless auth login` to log in on the board, or pipe a token: lidless auth push --token-stdin")
+			return errors.New("gh is not logged in on this laptop; run `gh auth login`, or `doze auth login` to log in on the board, or pipe a token: doze auth push --token-stdin")
 		}
 	}
 
@@ -130,7 +130,7 @@ func cmdAuthPush(args []string) error {
 	name, _ := git("", nil, "config", "--global", "user.name")
 	email, _ := git("", nil, "config", "--global", "user.email")
 	if name == "" || email == "" {
-		fmt.Fprintln(os.Stderr, paint(color, cYellow, "warning: laptop has no global git user.name/user.email; board commits stay authored by \"lidless agent\""))
+		fmt.Fprintln(os.Stderr, paint(color, cYellow, "warning: laptop has no global git user.name/user.email; board commits stay authored by \"doze agent\""))
 	} else {
 		if err := pushIdentity(cfg, name, email); err != nil {
 			return err
@@ -162,7 +162,7 @@ func cmdAuthPush(args []string) error {
 		}
 		if !*tokenStdin {
 			fmt.Fprintln(os.Stderr, paint(color, cYellow, "warning: the board now holds your laptop's full gh OAuth token (see scopes above, typically repo + workflow), so anything running there can act as you on GitHub.\n"+
-				"         For least privilege create a fine-grained PAT limited to chosen repos and run: echo $PAT | lidless auth push --token-stdin"))
+				"         For least privilege create a fine-grained PAT limited to chosen repos and run: echo $PAT | doze auth push --token-stdin"))
 		}
 	}
 	return nil
@@ -243,7 +243,7 @@ func formatAuth(a *proto.AuthInfo, color bool) string {
 	var b strings.Builder
 	row := func(k, v string) { fmt.Fprintf(&b, "%s  %s\n", pad(k, 8), v) }
 	if a.GHUser == "" {
-		row("github", paint(color, cYellow, "not logged in; run lidless auth push (or lidless auth login)"))
+		row("github", paint(color, cYellow, "not logged in; run doze auth push (or doze auth login)"))
 	} else {
 		sc := "no scopes reported"
 		if len(a.GHScopes) > 0 {

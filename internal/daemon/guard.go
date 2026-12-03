@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // Guardrails: the dispatcher holds the queue (tasks stay queued, running ones continue)
@@ -115,7 +115,7 @@ func (d *Daemon) evalGuard() (paused bool, reason string) {
 	if g.thermalPaused {
 		if !g.thermalNotified {
 			g.thermalNotified = true
-			d.notifyText("lidless: queue paused (hot)", fmt.Sprintf("board at %.0f°C (> %.0f°C); not starting new tasks until below %.0f°C", temp, cfg.ThermalPauseC, cfg.ThermalResumeC), "fire")
+			d.notifyText("doze: queue paused (hot)", fmt.Sprintf("board at %.0f°C (> %.0f°C); not starting new tasks until below %.0f°C", temp, cfg.ThermalPauseC, cfg.ThermalResumeC), "fire")
 		}
 		return true, fmt.Sprintf("thermal: %.0f°C (resumes below %.0f°C)", temp, cfg.ThermalResumeC)
 	}
@@ -124,7 +124,7 @@ func (d *Daemon) evalGuard() (paused bool, reason string) {
 		if budgetHeld(spent, cfg.DailyBudgetUSD) {
 			if g.budgetNotified.IsZero() || now.Sub(g.budgetNotified) >= budgetNotifyGap {
 				g.budgetNotified = now
-				d.notifyText("lidless: daily budget reached", fmt.Sprintf("daily budget reached ($%.2f / $%.2f); queue paused", spent, cfg.DailyBudgetUSD), "money_with_wings")
+				d.notifyText("doze: daily budget reached", fmt.Sprintf("daily budget reached ($%.2f / $%.2f); queue paused", spent, cfg.DailyBudgetUSD), "money_with_wings")
 			}
 			return true, fmt.Sprintf("daily budget reached ($%.2f / $%.2f)", spent, cfg.DailyBudgetUSD)
 		}

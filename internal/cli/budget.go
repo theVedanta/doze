@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 // offlineWrap turns "could not reach the board" into "board offline; last seen <time>".
@@ -18,8 +18,8 @@ func offlineWrap(err error) error {
 	return err
 }
 
-const budgetUsage = `usage: lidless budget                          spend today / 7d / 30d per project
-       lidless budget set daily=<usd> task=<usd>  0 turns a limit off`
+const budgetUsage = `usage: doze budget                          spend today / 7d / 30d per project
+       doze budget set daily=<usd> task=<usd>  0 turns a limit off`
 
 func cmdBudget(args []string) error {
 	cfg, err := load()
@@ -53,7 +53,7 @@ func cmdBudget(args []string) error {
 
 func usd(v float64) string { return fmt.Sprintf("$%.2f", v) }
 
-// formatBudget renders `lidless budget`.
+// formatBudget renders `doze budget`.
 func formatBudget(b *proto.BudgetReport) string {
 	var sb strings.Builder
 	lim := func(v float64) string {
@@ -92,7 +92,7 @@ func cmdUpdateClaude(args []string) error {
 		case "--check", "-c":
 			check = true
 		default:
-			return errors.New("usage: lidless update-claude [--check]")
+			return errors.New("usage: doze update-claude [--check]")
 		}
 	}
 	cfg, err := load()

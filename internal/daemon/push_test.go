@@ -113,7 +113,7 @@ func TestPushAPIAndNotifier(t *testing.T) {
 	if p.Title != "p · Fix it" || p.URL != "https://uno-q.tail1.ts.net/#ab1" || p.Tag != "q-ab1" {
 		t.Fatalf("payload %+v", p)
 	}
-	d.notifyText("lidless: board back online", "Wi-Fi was down", "")
+	d.notifyText("doze: board back online", "Wi-Fi was down", "")
 	fp.wait(t, 2)
 	if u := fp.reqs[1].Header.Get("Urgency"); u != "normal" {
 		t.Fatalf("urgency %q", u)
@@ -149,7 +149,7 @@ func TestPushAlongsideNtfy(t *testing.T) {
 	if err := d.st.SavePushSub(sub, ""); err != nil {
 		t.Fatal(err)
 	}
-	d.notifyText("lidless: board disk low", "1.0 GB free", "warning")
+	d.notifyText("doze: board disk low", "1.0 GB free", "warning")
 	fp.wait(t, 1)
 	waitCount(t, rec, 1)
 }
@@ -177,7 +177,7 @@ func TestPWAFiles(t *testing.T) {
 	}
 	var m map[string]any
 	resp, _ := http.Get(srv.URL + "/manifest.webmanifest")
-	if err := json.NewDecoder(resp.Body).Decode(&m); err != nil || m["name"] != "lidless" || m["display"] != "standalone" {
+	if err := json.NewDecoder(resp.Body).Decode(&m); err != nil || m["name"] != "doze" || m["display"] != "standalone" {
 		t.Fatalf("manifest %v %v", m, err)
 	}
 	resp.Body.Close()

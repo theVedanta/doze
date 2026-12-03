@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
-// streamEvent is the subset of claude's stream-json events lidless cares about.
+// streamEvent is the subset of claude's stream-json events doze cares about.
 type streamEvent struct {
 	Type              string  `json:"type"`
 	Subtype           string  `json:"subtype"`

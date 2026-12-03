@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // tmpCacheRoots are the RAM-backed dirs whose cache subdirs are swept; swapped in tests.

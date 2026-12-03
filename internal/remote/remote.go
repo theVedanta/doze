@@ -13,12 +13,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 type Config struct {
 	Host      string `json:"host"`       // e.g. uno-q.local, raspberrypi.local or 100.x.y.z
-	User      string `json:"user"`       // daemon user, "lidless"
+	User      string `json:"user"`       // daemon user, "doze"
 	AdminUser string `json:"admin_user"` // e.g. "arduino" on an UNO Q, "pi" on a Raspberry Pi
 	NtfyTopic string `json:"ntfy_topic,omitempty"`
 	WebURL    string `json:"web_url,omitempty"`
@@ -26,7 +26,7 @@ type Config struct {
 
 func Dir() string {
 	h, _ := os.UserHomeDir()
-	return filepath.Join(h, ".lidless")
+	return filepath.Join(h, ".doze")
 }
 
 func configPath() string { return filepath.Join(Dir(), "config.json") }
@@ -34,7 +34,7 @@ func configPath() string { return filepath.Join(Dir(), "config.json") }
 func Load() (*Config, error) {
 	b, err := os.ReadFile(configPath())
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("no board configured: run `lidless setup` first")
+		return nil, fmt.Errorf("no board configured: run `doze setup` first")
 	}
 	if err != nil {
 		return nil, err
@@ -44,12 +44,12 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 	if c.User == "" {
-		c.User = "lidless"
+		c.User = "doze"
 	}
 	if c.AdminUser == "" {
 		c.AdminUser = "arduino"
 	}
-	if h := os.Getenv("LIDLESS_HOST"); h != "" {
+	if h := os.Getenv("DOZE_HOST"); h != "" {
 		c.Host = h
 	}
 	return &c, nil
@@ -102,7 +102,7 @@ func (c *Config) MirrorURL(project string) string {
 // Stream sends req to the board daemon and calls fn for each response frame.
 // fn returning a non-nil error stops the stream.
 func (c *Config) Stream(req proto.Request, fn func(proto.Response) error) error {
-	cmd := SSH(c.User, c.Host, false, "/usr/local/bin/lidless", "rpc")
+	cmd := SSH(c.User, c.Host, false, "/usr/local/bin/doze", "rpc")
 	body, _ := json.Marshal(req)
 	cmd.Stdin = bytes.NewReader(body)
 	var stderr bytes.Buffer

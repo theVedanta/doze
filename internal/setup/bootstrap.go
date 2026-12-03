@@ -89,21 +89,21 @@ func extractToken(out string) string {
 // stepLabels maps script step names to checklist labels and failure hints.
 var stepLabels = map[string]string{
 	"board": "board", "packages": "packages", "user": "service user", "linger": "linger",
-	"binary": "lidless binary", "credentials": "claude credentials on board", "qkey": "ssh key for lidless",
+	"binary": "doze binary", "credentials": "claude credentials on board", "qkey": "ssh key for doze",
 	"claude": "claude code", "sandbox": "sandbox", "sudoers": "self-upgrade rule", "go": "go toolchain",
 	"git": "git identity", "config": "daemon config", "swap": "swap", "services": "ssh + mDNS",
 	"headless": "headless mode", "wifi": "wifi auto-reconnect", "tailscale": "tailscale",
-	"https": "https certificate access", "service": "lidless.service", "smoke": "claude -p smoke test",
+	"https": "https certificate access", "service": "doze.service", "smoke": "claude -p smoke test",
 }
 
 var stepHints = map[string]string{
-	"packages":  "the board needs internet; re-run `lidless setup`",
+	"packages":  "the board needs internet; re-run `doze setup`",
 	"user":      "check `sudo useradd` works for the admin user",
-	"claude":    "the board needs internet; re-run `lidless setup`",
-	"sudoers":   "non-fatal; `lidless upgrade` will ask you to re-run `lidless setup`",
-	"go":        "non-fatal; re-run `lidless setup` to retry",
+	"claude":    "the board needs internet; re-run `doze setup`",
+	"sudoers":   "non-fatal; `doze upgrade` will ask you to re-run `doze setup`",
+	"go":        "non-fatal; re-run `doze setup` to retry",
 	"swap":      "non-fatal; builds may run out of memory",
-	"service":   "on the board: journalctl -u lidless -n 30",
-	"tailscale": "re-run `lidless setup`; see docs/TROUBLESHOOTING.md",
+	"service":   "on the board: journalctl -u doze -n 30",
+	"tailscale": "re-run `doze setup`; see docs/TROUBLESHOOTING.md",
 	"smoke":     "see docs/TROUBLESHOOTING.md",
 }

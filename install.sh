@@ -1,10 +1,10 @@
 #!/bin/sh
-# Install the lidless CLI.
-#   curl -fsSL https://raw.githubusercontent.com/theVedanta/lidless/main/install.sh | sh
-# Env: LIDLESS_VERSION (default: latest), LIDLESS_INSTALL_DIR (default: ~/.local/bin)
+# Install the doze CLI.
+#   curl -fsSL https://raw.githubusercontent.com/theVedanta/doze/main/install.sh | sh
+# Env: DOZE_VERSION (default: latest), DOZE_INSTALL_DIR (default: ~/.local/bin)
 set -eu
 
-REPO="theVedanta/lidless"
+REPO="theVedanta/doze"
 
 die() {
 	echo "install.sh: $*" >&2
@@ -23,9 +23,9 @@ arm64 | aarch64) arch=arm64 ;;
 *) die "unsupported architecture: $(uname -m)" ;;
 esac
 
-asset="lidless-${os}-${arch}"
-if [ -n "${LIDLESS_VERSION:-}" ]; then
-	version="$LIDLESS_VERSION"
+asset="doze-${os}-${arch}"
+if [ -n "${DOZE_VERSION:-}" ]; then
+	version="$DOZE_VERSION"
 	base="https://github.com/${REPO}/releases/download/${version}"
 else
 	version="latest"
@@ -50,14 +50,14 @@ want="$(awk -v f="$asset" '$2 == f { print $1 }' "$tmp/checksums.txt")"
 got="$(sha256 "$tmp/$asset")"
 [ "$want" = "$got" ] || die "checksum mismatch for $asset: expected $want, got $got"
 
-dir="${LIDLESS_INSTALL_DIR:-$HOME/.local/bin}"
+dir="${DOZE_INSTALL_DIR:-$HOME/.local/bin}"
 mkdir -p "$dir"
 chmod 755 "$tmp/$asset"
 # Move to a new inode: overwriting a signed binary in place gets it killed on macOS.
-mv -f "$tmp/$asset" "$dir/lidless.new"
-mv -f "$dir/lidless.new" "$dir/lidless"
+mv -f "$tmp/$asset" "$dir/doze.new"
+mv -f "$dir/doze.new" "$dir/doze"
 if [ "$os" = darwin ]; then
-	xattr -d com.apple.quarantine "$dir/lidless" 2>/dev/null || true
+	xattr -d com.apple.quarantine "$dir/doze" 2>/dev/null || true
 fi
 
 case ":$PATH:" in
@@ -71,8 +71,8 @@ esac
 
 installed="$version"
 if [ "$version" = latest ]; then
-	installed="$("$dir/lidless" version 2>/dev/null | awk 'NR==1 { print $NF }')" || true
+	installed="$("$dir/doze" version 2>/dev/null | awk 'NR==1 { print $NF }')" || true
 	[ -n "$installed" ] || installed=latest
 fi
-echo "installed lidless $installed to $dir/lidless"
-echo "next: plug in your board over USB-C and run: lidless setup"
+echo "installed doze $installed to $dir/doze"
+echo "next: plug in your board over USB-C and run: doze setup"

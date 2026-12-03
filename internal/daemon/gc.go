@@ -18,11 +18,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // Disk self-management (Stream B): LRU eviction of caches, worktrees, mirrors and old
-// logs, triggered before disk-heavy operations, hourly, and on demand (`lidless gc`).
+// logs, triggered before disk-heavy operations, hourly, and on demand (`doze gc`).
 
 const (
 	gcCacheMaxAge     = 7 * 24 * time.Hour
@@ -135,7 +135,7 @@ func (d *Daemon) ensureSpace(ctx context.Context, needGB float64) error {
 	if freed < 0 {
 		freed = 0
 	}
-	return fmt.Errorf("disk full: freed %.1f GB, need %.1f GB free (have %.1f); run lidless gc --log", freed, required, rep.FreeGBAfter)
+	return fmt.Errorf("disk full: freed %.1f GB, need %.1f GB free (have %.1f); run doze gc --log", freed, required, rep.FreeGBAfter)
 }
 
 // gcLoop runs gc every gc_interval_min (hourly by default).
@@ -156,7 +156,7 @@ func (d *Daemon) gcLoop(ctx context.Context) {
 		rep := d.runGC(ctx, false, targetGB)
 		if rep.FreeGBAfter < minGB && time.Since(d.gcx.lowNotified) > gcLowNotifyPeriod {
 			d.gcx.lowNotified = time.Now()
-			d.notifyText("lidless: board disk low", fmt.Sprintf("%.1f GB free after gc (min %.1f). Run lidless gc --log.", rep.FreeGBAfter, minGB), "warning")
+			d.notifyText("doze: board disk low", fmt.Sprintf("%.1f GB free after gc (min %.1f). Run doze gc --log.", rep.FreeGBAfter, minGB), "warning")
 		}
 	}
 }
@@ -444,7 +444,7 @@ func (d *Daemon) evictWorktreeLocked(id string, allowNeedsInput bool) error {
 			if _, err := gitT(wt, "add", "-A"); err != nil {
 				return err
 			}
-			if _, err := gitT(wt, "commit", "-m", "chore(lidless): uncommitted changes from task "+id); err != nil {
+			if _, err := gitT(wt, "commit", "-m", "chore(doze): uncommitted changes from task "+id); err != nil {
 				return fmt.Errorf("keeping uncommitted work: %w", err)
 			}
 		}
@@ -507,11 +507,11 @@ func fmtMB(mb int) string {
 }
 
 // mirrorSafeToEvict: every task branch (whatever branch_prefix it was created with, plus
-// anything under the default lidless/ and the current prefix) must be on origin (same tip) or
+// anything under the default doze/ and the current prefix) must be on origin (same tip) or
 // older than keep.
 func (d *Daemon) mirrorSafeToEvict(p proto.Project, keep time.Duration) (bool, string) {
-	pats := []string{"refs/heads/lidless/"}
-	if pre := strings.TrimSuffix(d.branchFor("x"), "x"); pre != "lidless/" {
+	pats := []string{"refs/heads/doze/"}
+	if pre := strings.TrimSuffix(d.branchFor("x"), "x"); pre != "doze/" {
 		pats = append(pats, "refs/heads/"+pre)
 	}
 	ts, _ := d.st.TasksOfProject(p.Name)

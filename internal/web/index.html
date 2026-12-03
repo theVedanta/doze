@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
-<title>lidless</title>
+<title>doze</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="lidless">
+<meta name="apple-mobile-web-app-title" content="doze">
 <script src="/push.js" defer></script>
 <style>
 :root{
@@ -188,7 +188,7 @@ a.board{text-decoration:none}
 <body>
 <main>
 <header class="top">
-  <div class="brand">lidless</div>
+  <div class="brand">doze</div>
   <a class="board" href="#board"><i class="dot" id="bdot"></i><span id="stat">connecting</span></a>
 </header>
 
@@ -418,7 +418,7 @@ async function refresh(){
   if(view==='board'||tick%2===0)loadView();
 }
 function head(t){
-  document.title=title(t)+' · lidless';
+  document.title=title(t)+' · doze';
   $('dproj').textContent=t.project;
   $('dtitle').textContent=title(t);
   $('dfacts').innerHTML=`<span class="pill st s-${esc(t.status)}"><i class="dot ${esc(t.status)}"></i>${esc(LABEL[t.status]||t.status)}</span>`+
@@ -520,7 +520,7 @@ function open_(id,focusReply){
 }
 function leaveTask(){
   if(current===null)return;
-  current=null;cur=null;if(es)es.close();document.title='lidless';
+  current=null;cur=null;if(es)es.close();document.title='doze';
 }
 function activate(r){if(r.dataset.id)open_(r.dataset.id);else if(r.dataset.href)location.hash=r.dataset.href}
 document.querySelector('main').addEventListener('click',e=>{
@@ -584,7 +584,7 @@ $('run').onclick=async()=>{
 let view='tasks',viewHash='',baseView='tasks',tick=0,pdata=null,pname='',board=null,projRows=null,scheds=null;
 const VIEWS={tasks:'list-view',detail:'detail',projects:'projects-view',project:'project-view',schedules:'schedules-view',board:'board-view',settings:'settings-view'};
 const TAB={tasks:'tasks',projects:'projects',project:'projects',schedules:'schedules',board:'board',settings:'settings'};
-const TITLES={tasks:'lidless',projects:'Projects · lidless',schedules:'Schedules · lidless',board:'Board · lidless',settings:'Settings · lidless'};
+const TITLES={tasks:'doze',projects:'Projects · doze',schedules:'Schedules · doze',board:'Board · doze',settings:'Settings · doze'};
 const SECTIONS=new Set(['projects','schedules','board','settings']);
 function show(v){
   if(v!=='detail')leaveTask();
@@ -607,7 +607,7 @@ function route(){
   if(a==='projects'&&b){
     baseView='project';
     if(b!==pname){pname=b;pdata=null;$('pname').textContent=b;$('pfacts').innerHTML='';$('pgh').innerHTML='';$('pbody').innerHTML='<div class="empty">Loading</div>';$('pprompt').value='';$('perr').textContent=''}
-    show('project');document.title=b+' · lidless';loadView();return;
+    show('project');document.title=b+' · doze';loadView();return;
   }
   baseView=a;show(a);if(a==='settings')renderSettings();loadView();
 }
@@ -782,14 +782,14 @@ async function loadSchedules(){
   catch(e){if(!scheds)$('slist').innerHTML=empty('alert',e.message)}
 }
 function renderSchedules(scs){
-  if(!scs.length){$('slist').innerHTML=empty('calendar','No schedules. Add one from your laptop with lidless schedule add');return}
+  if(!scs.length){$('slist').innerHTML=empty('calendar','No schedules. Add one from your laptop with doze schedule add');return}
   scs=[...scs].sort((a,b)=>new Date(a.next_run||8e15)-new Date(b.next_run||8e15));
   $('slist').innerHTML=sect('Schedules',scs.map(sc=>schedRow(sc,true)).join(''),'by next run');
 }
 // ---- settings ----
 let setHTML='';
 function renderSettings(){
-  const P=window.lidlessPush,s=P?P.state():{kind:'loading',label:'Checking',text:'Checking this device',on:false,can:false,link:'',note:'',bad:false};
+  const P=window.dozePush,s=P?P.state():{kind:'loading',label:'Checking',text:'Checking this device',on:false,can:false,link:'',note:'',bad:false};
   let h=`<h2>Notifications</h2><div class="list"><div class="set"><span class="ri">${ic('bell')}</span>
     <div class="body"><div class="t">Task updates <span class="pill ns-${esc(s.kind)}">${esc(s.label)}</span></div><div class="m2">${esc(s.text)}</div>
     ${s.link?`<a class="btn link" style="margin-top:8px" href="${esc(s.link)}">Open the secure page</a>`:''}
@@ -805,8 +805,8 @@ function renderSettings(){
   h+=sect('This board',a);
   if(h!==setHTML)$('setbody').innerHTML=setHTML=h;
 }
-$('setbody').addEventListener('click',e=>{if(e.target.closest('#ntoggle')&&window.lidlessPush)window.lidlessPush.toggle()});
-window.addEventListener('lidlesspush',()=>{if(view==='settings')renderSettings()});
+$('setbody').addEventListener('click',e=>{if(e.target.closest('#ntoggle')&&window.dozePush)window.dozePush.toggle()});
+window.addEventListener('dozepush',()=>{if(view==='settings')renderSettings()});
 
 loadProjects();refresh();setInterval(refresh,3000);
 window.addEventListener('hashchange',route);

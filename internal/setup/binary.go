@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 // boardArch maps `uname -m` to a Go arch ("" if unsupported).
@@ -29,10 +29,10 @@ func boardArch(uname string) string {
 	return ""
 }
 
-// FindLinuxBinary locates the linux/<arch> lidless binary to ship to the board: explicit
+// FindLinuxBinary locates the linux/<arch> doze binary to ship to the board: explicit
 // (if non-empty), next to the running binary, ./dist, the running binary itself when it
 // already is linux/<arch>, or the matching release asset (downloaded and checksum-verified
-// into ~/.lidless/bin).
+// into ~/.doze/bin).
 func FindLinuxBinary(explicit, arch string) (string, error) {
 	if explicit != "" {
 		if _, err := os.Stat(explicit); err != nil {
@@ -43,7 +43,7 @@ func FindLinuxBinary(explicit, arch string) (string, error) {
 	if arch == "" {
 		arch = "arm64"
 	}
-	name := "lidless-linux-" + arch
+	name := "doze-linux-" + arch
 	var cands []string
 	if exe, err := os.Executable(); err == nil {
 		cands = append(cands, filepath.Join(filepath.Dir(exe), name))

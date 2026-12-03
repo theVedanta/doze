@@ -17,8 +17,8 @@ CI also runs `gofmt -l .`, `go vet ./...` and `go test ./...`.
 
 ## Testing on real hardware
 
-Much of lidless only shows up on a real board (systemd, Tailscale, the
-sandbox). `lidless upgrade` ships a dev build from your laptop to your board,
+Much of doze only shows up on a real board (systemd, Tailscale, the
+sandbox). `doze upgrade` ships a dev build from your laptop to your board,
 so you can try a change end to end before opening a PR.
 
 ## Pull requests

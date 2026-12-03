@@ -1,4 +1,4 @@
-// Service worker for the lidless phone page: shows Web Push notifications and opens the
+// Service worker for the doze phone page: shows Web Push notifications and opens the
 // right task on tap. No fetch handler and no caching: the page always comes from the board.
 'use strict';
 self.addEventListener('install', () => self.skipWaiting());
@@ -9,7 +9,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = {body: e.data.text()}; }
   const o = {body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: {url: d.url || '/'}};
   if (d.tag) { o.tag = d.tag; o.renotify = true; }
-  e.waitUntil(self.registration.showNotification(d.title || 'lidless', o));
+  e.waitUntil(self.registration.showNotification(d.title || 'doze', o));
 });
 
 self.addEventListener('notificationclick', e => {

@@ -96,7 +96,7 @@ func (d *Daemon) netwatchLoop(ctx context.Context) {
 				down := now.Sub(offlineSince).Round(time.Second)
 				log.Printf("netwatch: back online after %s (%d recovery attempts)", down, attempts)
 				if down > 2*time.Minute {
-					d.notifyText("lidless: board back online", fmt.Sprintf("Wi-Fi was down for %s; recovered after %d attempts.", down, attempts), "")
+					d.notifyText("doze: board back online", fmt.Sprintf("Wi-Fi was down for %s; recovered after %d attempts.", down, attempts), "")
 				}
 			}
 			offlineSince, attempts = time.Time{}, 0

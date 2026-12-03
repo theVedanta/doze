@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
-// cmdPreview is `lidless preview <id> [--stop]`: serve the task's worktree on the board's
+// cmdPreview is `doze preview <id> [--stop]`: serve the task's worktree on the board's
 // Tailscale IP (phone-friendly URL), or stop that preview.
 func cmdPreview(args []string) error {
 	fs := flag.NewFlagSet("preview", flag.ContinueOnError)
@@ -19,7 +19,7 @@ func cmdPreview(args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: lidless preview <id> [--stop]")
+		return errors.New("usage: doze preview <id> [--stop]")
 	}
 	cfg, err := load()
 	if err != nil {
@@ -38,7 +38,7 @@ func cmdPreview(args []string) error {
 		return nil
 	}
 	if resp.Preview == nil {
-		return errors.New("board daemon too old for preview; run lidless upgrade")
+		return errors.New("board daemon too old for preview; run doze upgrade")
 	}
 	fmt.Print(formatPreview(resp.Preview))
 	return nil
@@ -50,7 +50,7 @@ func formatPreview(p *proto.Preview) string {
 		s += "  running: " + p.Cmd + "\n"
 	}
 	if !p.ExpiresAt.IsZero() {
-		s += "  stops at " + p.ExpiresAt.Local().Format(time.Kitchen) + " (lidless preview " + p.ID + " --stop to stop now)\n"
+		s += "  stops at " + p.ExpiresAt.Local().Format(time.Kitchen) + " (doze preview " + p.ID + " --stop to stop now)\n"
 	}
 	return s
 }

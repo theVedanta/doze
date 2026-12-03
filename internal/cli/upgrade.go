@@ -8,16 +8,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
-	"github.com/theVedanta/lidless/internal/setup"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
+	"github.com/theVedanta/doze/internal/setup"
 )
 
 const (
 	// $HOME expands on the board, so the path matches the sudoers rule written by setup
-	boardUpgradePath = "$HOME/" + proto.DataDirName + "/lidless-upgrade"
-	upgradeCmd       = "sudo -n /usr/bin/install -m 0755 " + boardUpgradePath + " /usr/local/bin/lidless && sudo -n /usr/bin/systemctl restart lidless"
-	noSudoRuleMsg    = "board needs the upgrade rule once: run `lidless setup` (asks the sudo password), then `lidless upgrade` works without it"
+	boardUpgradePath = "$HOME/" + proto.DataDirName + "/doze-upgrade"
+	upgradeCmd       = "sudo -n /usr/bin/install -m 0755 " + boardUpgradePath + " /usr/local/bin/doze && sudo -n /usr/bin/systemctl restart doze"
+	noSudoRuleMsg    = "board needs the upgrade rule once: run `doze setup` (asks the sudo password), then `doze upgrade` works without it"
 )
 
 // sudoDenied reports whether ssh output looks like the sudo rule is missing.
@@ -37,7 +37,7 @@ func boardVersion(cfg *remote.Config) string {
 
 func cmdUpgrade(args []string) error {
 	fs := flag.NewFlagSet("upgrade", flag.ContinueOnError)
-	binary := fs.String("binary", "", "linux lidless binary to upload")
+	binary := fs.String("binary", "", "linux doze binary to upload")
 	if _, err := parseFlags(fs, args); err != nil {
 		return err
 	}
@@ -51,20 +51,20 @@ func cmdUpgrade(args []string) error {
 	}
 	bin, err := setup.FindLinuxBinary(*binary, arch)
 	if err != nil {
-		return fmt.Errorf("%v (or pass --binary dist/lidless-linux-%s)", err, arch)
+		return fmt.Errorf("%v (or pass --binary dist/doze-linux-%s)", err, arch)
 	}
 	sum, err := setup.FileSHA(bin)
 	if err != nil {
 		return err
 	}
-	out, _ := remote.SSH(cfg.User, cfg.Host, false, "sha256sum /usr/local/bin/lidless 2>/dev/null").Output()
+	out, _ := remote.SSH(cfg.User, cfg.Host, false, "sha256sum /usr/local/bin/doze 2>/dev/null").Output()
 	if f := strings.Fields(string(out)); len(f) > 0 && f[0] == sum {
 		fmt.Println("board already runs this build")
 		return nil
 	}
 	before := boardVersion(cfg)
 
-	args2 := append(remote.SSHOpts(), bin, cfg.User+"@"+cfg.Host+":"+proto.DataDirName+"/lidless-upgrade")
+	args2 := append(remote.SSHOpts(), bin, cfg.User+"@"+cfg.Host+":"+proto.DataDirName+"/doze-upgrade")
 	if o, err := exec.Command("scp", args2...).CombinedOutput(); err != nil {
 		return fmt.Errorf("upload: %s", firstErrLine(string(o), err))
 	}
@@ -84,9 +84,9 @@ func cmdUpgrade(args []string) error {
 		}
 	}
 	if after == "" {
-		return errors.New("daemon did not come back within 30s: ssh to the board and check `systemctl status lidless`")
+		return errors.New("daemon did not come back within 30s: ssh to the board and check `systemctl status doze`")
 	}
-	fmt.Printf("upgraded lidless on the board: %s -> %s\n", orUnknown(before), after)
+	fmt.Printf("upgraded doze on the board: %s -> %s\n", orUnknown(before), after)
 	return nil
 }
 

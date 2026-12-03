@@ -58,7 +58,7 @@ func laptopWifi() (current string, saved []string) {
 func wifiPasswordNote() string {
 	switch runtime.GOOS {
 	case "darwin":
-		return "macOS will ask once for your login password: that lets lidless read this network's saved password from Keychain"
+		return "macOS will ask once for your login password: that lets doze read this network's saved password from Keychain"
 	case "linux":
 		return "reading the saved password from NetworkManager (may ask for your password)"
 	case "windows":

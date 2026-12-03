@@ -57,7 +57,7 @@ func TestGuard(t *testing.T) {
 	if !edit("s1", repo, filepath.Join(repo, "a.go")) {
 		t.Error("'switch back to the board' should switch back to board mode")
 	}
-	if sessionFile("../../etc/passwd") != filepath.Join(home, ".lidless", "guard", "etcpasswd.local") {
+	if sessionFile("../../etc/passwd") != filepath.Join(home, ".doze", "guard", "etcpasswd.local") {
 		t.Error("session id must be sanitized")
 	}
 }

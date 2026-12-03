@@ -38,10 +38,10 @@ type Config struct {
 
 	// publish on completion (publish.go)
 	Publish      string `json:"publish"`                 // pr (default) | push | off
-	BranchPrefix string `json:"branch_prefix"`           // default "lidless/"
+	BranchPrefix string `json:"branch_prefix"`           // default "doze/"
 	AgentTrailer *bool  `json:"agent_trailer,omitempty"` // nil = true
 
-	// self-update (selfupdate.go): the GitHub repo lidless is built from on the board
+	// self-update (selfupdate.go): the GitHub repo doze is built from on the board
 	SelfRepo string `json:"self_repo"`
 
 	// time zone for schedules (and digest_time): IANA name, default UTC
@@ -68,7 +68,7 @@ func (c *Config) applyDefaults() {
 		c.Publish = "pr"
 	}
 	if c.BranchPrefix == "" {
-		c.BranchPrefix = "lidless/"
+		c.BranchPrefix = "doze/"
 	}
 	if c.MaxConcurrent <= 0 {
 		c.MaxConcurrent = 2
@@ -134,7 +134,7 @@ func loadConfig(dir string) (Config, error) {
 	hadBin := c.ClaudeBin != ""
 	c.applyDefaults()
 	if c.NtfyTopic == "" {
-		c.NtfyTopic = os.Getenv("LIDLESS_NTFY_TOPIC")
+		c.NtfyTopic = os.Getenv("DOZE_NTFY_TOPIC")
 	}
 	if errors.Is(err, os.ErrNotExist) {
 		out := c
@@ -147,7 +147,7 @@ func loadConfig(dir string) (Config, error) {
 	return c, nil
 }
 
-// reloadConfig re-reads <data>/config.json so `lidless config push` applies without a restart.
+// reloadConfig re-reads <data>/config.json so `doze config push` applies without a restart.
 // It is a no-op when the file is missing or invalid (the current config stays).
 func (d *Daemon) reloadConfig() {
 	if _, err := os.Stat(filepath.Join(d.dir, "config.json")); err != nil {

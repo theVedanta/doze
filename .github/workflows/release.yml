@@ -24,12 +24,12 @@ jobs:
           for goos in darwin linux; do
             for goarch in amd64 arm64; do
               CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath \
-                -ldflags "-s -w -X github.com/theVedanta/lidless/internal/proto.Version=${GITHUB_REF_NAME}" \
-                -o "dist/lidless-${goos}-${goarch}" ./cmd/lidless
+                -ldflags "-s -w -X github.com/theVedanta/doze/internal/proto.Version=${GITHUB_REF_NAME}" \
+                -o "dist/doze-${goos}-${goarch}" ./cmd/doze
             done
           done
           cd dist
-          sha256sum lidless-* > checksums.txt
+          sha256sum doze-* > checksums.txt
           cat checksums.txt
       - name: draft release
         env:

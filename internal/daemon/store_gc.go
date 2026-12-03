@@ -3,7 +3,7 @@ package daemon
 import (
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 // InsertGCEvent records one eviction (or housekeeping) action.

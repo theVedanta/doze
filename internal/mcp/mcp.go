@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/cli"
-	"github.com/theVedanta/lidless/internal/proto"
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/cli"
+	"github.com/theVedanta/doze/internal/proto"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 const defaultProtocol = "2025-06-18"
@@ -55,12 +55,12 @@ type rpcResp struct {
 	Error   *rpcErr         `json:"error,omitempty"`
 }
 
-// Run is `lidless mcp`: serve on stdio with the configured board.
+// Run is `doze mcp`: serve on stdio with the configured board.
 func Run(in io.Reader, out io.Writer) error {
 	cfg, err := remote.Load()
 	if err != nil {
 		// Still answer the handshake so Claude shows a clear tool error instead of a dead server.
-		fmt.Fprintln(os.Stderr, "lidless mcp:", err)
+		fmt.Fprintln(os.Stderr, "doze mcp:", err)
 		s := &Server{Board: offlineBoard{err}, Start: func(cli.StartOpts) (proto.Task, string, error) { return proto.Task{}, "", err },
 			Pull: func(string, string) (string, error) { return "", err }}
 		return s.Serve(in, out)
@@ -146,7 +146,7 @@ func (s *Server) handle(req rpcReq) {
 		reply(map[string]any{
 			"protocolVersion": p.ProtocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "lidless", "version": proto.Version},
+			"serverInfo":      map[string]any{"name": "doze", "version": proto.Version},
 		})
 	case "ping":
 		reply(map[string]any{})

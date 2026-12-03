@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "lidless",
-  "short_name": "lidless",
+  "name": "doze",
+  "short_name": "doze",
   "description": "Claude Code tasks on your board",
   "start_url": "/",
   "scope": "/",

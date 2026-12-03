@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 func TestFormatAuth(t *testing.T) {
@@ -22,7 +22,7 @@ func TestFormatAuth(t *testing.T) {
 
 func TestCardShowsPR(t *testing.T) {
 	now := time.Now()
-	tk := &proto.Task{ID: "abc", Project: "p", Status: proto.StatusDone, Branch: "lidless/abc", PRURL: "https://github.com/a/b/pull/3", PushedAt: &now}
+	tk := &proto.Task{ID: "abc", Project: "p", Status: proto.StatusDone, Branch: "doze/abc", PRURL: "https://github.com/a/b/pull/3", PushedAt: &now}
 	if out := formatCard(tk, nil, "", false, true); !strings.Contains(out, "PR: https://github.com/a/b/pull/3") {
 		t.Fatalf("no PR line:\n%s", out)
 	}

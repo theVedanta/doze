@@ -1,4 +1,4 @@
-// Package setup implements `lidless setup`: provision a board from the laptop.
+// Package setup implements `doze setup`: provision a board from the laptop.
 //
 // The flow is a checklist of idempotent steps; re-running fixes whatever is missing.
 // Every question is asked up front (Wi-Fi, sudo password, Claude token, two y/N), so the
@@ -20,7 +20,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/theVedanta/lidless/internal/remote"
+	"github.com/theVedanta/doze/internal/remote"
 )
 
 // Reporter is the checklist the laptop-side hooks print to.
@@ -74,9 +74,9 @@ type state struct {
 	adbAdmin bool
 }
 
-var errIncomplete = errors.New("setup incomplete; fix the ✗ above and re-run `lidless setup` (finished steps are skipped)")
+var errIncomplete = errors.New("setup incomplete; fix the ✗ above and re-run `doze setup` (finished steps are skipped)")
 
-// Run is the entry point for `lidless setup`.
+// Run is the entry point for `doze setup`.
 func Run(args []string, h Hooks) error {
 	var o opts
 	fs := flag.NewFlagSet("setup", flag.ContinueOnError)
@@ -84,7 +84,7 @@ func Run(args []string, h Hooks) error {
 	fs.StringVar(&o.user, "user", "", "admin user on the board (default: arduino over USB, else your laptop user name)")
 	fs.StringVar(&o.wifi, "wifi", "", "Wi-Fi network for the board (default: the one this computer is on)")
 	fs.StringVar(&o.ntfyTopic, "ntfy-topic", "", "optional: also send notifications to ntfy.sh/<topic>")
-	fs.StringVar(&o.binary, "binary", "", "linux lidless binary to upload (default: matching release or ./dist)")
+	fs.StringVar(&o.binary, "binary", "", "linux doze binary to upload (default: matching release or ./dist)")
 	fs.BoolVar(&o.skipSmoke, "skip-smoke", false, "skip the claude -p smoke test")
 	fs.BoolVar(&o.usb, "usb", false, "use USB (adb) even when the board is reachable on the network")
 	fs.BoolVar(&o.yes, "yes", false, "answer yes to the y/N questions")
@@ -98,7 +98,7 @@ func Run(args []string, h Hooks) error {
 
 func (s *state) run() error {
 	start := time.Now()
-	s.ui.line(s.ui.paint("1", "lidless setup") + s.ui.paint("2", "  (re-run any time: finished steps are skipped)"))
+	s.ui.line(s.ui.paint("1", "doze setup") + s.ui.paint("2", "  (re-run any time: finished steps are skipped)"))
 	steps := []func() bool{
 		s.stepBoard, s.stepSSH, s.stepSudo, s.stepAuth, s.stepAsk,
 		s.stepUpload, s.stepBootstrap, s.stepTailscale, s.stepSave, s.stepDaemon, s.stepLaptop,
@@ -241,7 +241,7 @@ func (s *state) usbBootstrap() bool {
 		u.ok("find board", "USB")
 		ssid, pw, err := s.chooseWifi()
 		if err != nil {
-			u.fail("board Wi-Fi", err.Error(), "re-run `lidless setup` (or `lidless setup --wifi <name>`)")
+			u.fail("board Wi-Fi", err.Error(), "re-run `doze setup` (or `doze setup --wifi <name>`)")
 			return false
 		}
 		u.start("board joins " + ssid)
@@ -355,11 +355,11 @@ func (s *state) detectArch() bool {
 	out, err := s.sshAs(s.o.user, "uname -m").Output()
 	s.arch = boardArch(string(out))
 	if err != nil || s.arch == "" {
-		s.ui.fail("board", "unsupported CPU: "+strings.TrimSpace(string(out)), "lidless runs on 64-bit arm64 or amd64 Linux; on a Pi, flash the 64-bit OS")
+		s.ui.fail("board", "unsupported CPU: "+strings.TrimSpace(string(out)), "doze runs on 64-bit arm64 or amd64 Linux; on a Pi, flash the 64-bit OS")
 		return false
 	}
 	if out, err := s.sshAs(s.o.user, "command -v systemctl >/dev/null && echo ok").Output(); err != nil || !strings.Contains(string(out), "ok") {
-		s.ui.fail("board", "no systemd", "lidless needs a systemd-based Linux (Debian, Raspberry Pi OS, Ubuntu)")
+		s.ui.fail("board", "no systemd", "doze needs a systemd-based Linux (Debian, Raspberry Pi OS, Ubuntu)")
 		return false
 	}
 	return true
@@ -433,7 +433,7 @@ func (s *state) stepAuth() bool {
 		u.ok("claude credentials", "CLAUDE_CODE_OAUTH_TOKEN from your environment")
 		return true
 	}
-	if _, err := s.rootRun(`grep -qE '^(CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY)=' /etc/lidless/env`); err == nil {
+	if _, err := s.rootRun(`grep -qE '^(CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY)=' /etc/doze/env`); err == nil {
 		u.skip("claude credentials", "already on the board")
 		return true
 	}
@@ -480,16 +480,16 @@ func (s *state) stepAsk() bool {
 		tok := strings.TrimSpace(string(out))
 		switch {
 		case err != nil || tok == "":
-			u.skip("github", "gh is not logged in on this computer; later: `lidless auth push` (or `lidless auth login`)")
+			u.skip("github", "gh is not logged in on this computer; later: `doze auth push` (or `doze auth login`)")
 		case s.yes("Let the board push branches and open PRs with your GitHub login (copies `gh auth token`)?"):
 			s.ghToken = tok
 		default:
-			u.skip("github", "not shared; later: `lidless auth push`")
+			u.skip("github", "not shared; later: `doze auth push`")
 		}
 	}
 	if s.h.ClaudeInstall != nil {
 		if _, err := exec.LookPath("claude"); err == nil {
-			s.wantClaude = s.yes("Add lidless to Claude Code on this computer (MCP server + skill), so Claude can hand work to the board?")
+			s.wantClaude = s.yes("Add doze to Claude Code on this computer (MCP server + skill), so Claude can hand work to the board?")
 		}
 	}
 	return true
@@ -499,33 +499,33 @@ func (s *state) stepAsk() bool {
 
 func (s *state) stepUpload() bool {
 	u := s.ui
-	u.start("lidless binary for the board")
+	u.start("doze binary for the board")
 	bin, err := FindLinuxBinary(s.o.binary, s.arch)
 	if err != nil {
-		u.fail("lidless binary", err.Error(), "pass --binary <path to lidless-linux-"+s.arch+">")
+		u.fail("doze binary", err.Error(), "pass --binary <path to doze-linux-"+s.arch+">")
 		return false
 	}
 	sum, err := FileSHA(bin)
 	if err != nil {
-		u.fail("lidless binary", err.Error(), "")
+		u.fail("doze binary", err.Error(), "")
 		return false
 	}
-	out, _ := s.sshAs(s.o.user, "sha256sum /usr/local/bin/lidless 2>/dev/null").Output()
+	out, _ := s.sshAs(s.o.user, "sha256sum /usr/local/bin/doze 2>/dev/null").Output()
 	if f := strings.Fields(string(out)); len(f) > 0 && f[0] == sum {
-		u.skip("upload lidless", "board already has this build")
+		u.skip("upload doze", "board already has this build")
 		return true
 	}
-	u.start("upload lidless")
-	args := append(remote.SSHOpts(), bin, s.o.user+"@"+s.host+":/tmp/lidless-upload")
+	u.start("upload doze")
+	args := append(remote.SSHOpts(), bin, s.o.user+"@"+s.host+":/tmp/doze-upload")
 	up := exec.Command("scp", args...)
 	if s.adbAdmin {
-		up = exec.Command(adbBin(), "push", bin, "/tmp/lidless-upload")
+		up = exec.Command(adbBin(), "push", bin, "/tmp/doze-upload")
 	}
 	if out, err := up.CombinedOutput(); err != nil {
-		u.fail("upload lidless", firstLine(string(out)), "check free space in /tmp on the board and ssh access")
+		u.fail("upload doze", firstLine(string(out)), "check free space in /tmp on the board and ssh access")
 		return false
 	}
-	u.ok("upload lidless", fmt.Sprintf("%s, %.1f MB", filepath.Base(bin), float64(fileSize(bin))/1e6))
+	u.ok("upload doze", fmt.Sprintf("%s, %.1f MB", filepath.Base(bin), float64(fileSize(bin))/1e6))
 	return true
 }
 
@@ -539,10 +539,10 @@ func fileSize(p string) int64 {
 
 // ---- step: bootstrap the board ----
 
-const bootWrapper = `umask 077; f=$(mktemp /tmp/lidless-boot.XXXXXX); cat >"$f"; bash "$f" </dev/null; rc=$?; rm -f "$f"; exit $rc`
+const bootWrapper = `umask 077; f=$(mktemp /tmp/doze-boot.XXXXXX); cat >"$f"; bash "$f" </dev/null; rc=$?; rm -f "$f"; exit $rc`
 
 func tsAuthKey() string {
-	if k := os.Getenv("LIDLESS_TS_AUTHKEY"); k != "" {
+	if k := os.Getenv("DOZE_TS_AUTHKEY"); k != "" {
 		return k
 	}
 	return os.Getenv("TS_AUTHKEY")
@@ -606,7 +606,7 @@ func (s *state) stepBootstrap() bool {
 		if msg == "" && err != nil {
 			msg = err.Error()
 		}
-		u.fail("bootstrap", firstLine(msg), "re-run `lidless setup` (add --verbose to see every line)")
+		u.fail("bootstrap", firstLine(msg), "re-run `doze setup` (add --verbose to see every line)")
 		return false
 	}
 	return true
@@ -679,16 +679,16 @@ func (s *state) stepTailscale() bool {
 			time.Sleep(3 * time.Second)
 		}
 		if s.tsIP == "" {
-			u.fail("tailscale", "login not completed within 10 minutes", "re-run `lidless setup`")
+			u.fail("tailscale", "login not completed within 10 minutes", "re-run `doze setup`")
 			return false
 		}
 		u.ok("tailscale", s.tsIP)
 	}
 	if s.tsIP == "" {
-		u.fail("tailscale", "not running on the board", "re-run `lidless setup`; see docs/TROUBLESHOOTING.md")
+		u.fail("tailscale", "not running on the board", "re-run `doze setup`; see docs/TROUBLESHOOTING.md")
 		return false
 	}
-	_, _ = s.rootRun("tailscale set --operator=lidless")
+	_, _ = s.rootRun("tailscale set --operator=doze")
 	out, err := s.sshAs(s.o.user, "tailscale status --json 2>/dev/null").Output()
 	st, perr := parseTSStatus(out)
 	if err != nil || perr != nil {
@@ -706,7 +706,7 @@ func (s *state) stepTailscale() bool {
 		u.line("    fix: " + fix)
 		a, _ := s.prompt("  press Enter once it's on (s to skip): ")
 		if strings.ToLower(a) == "s" {
-			u.skip("https", "the phone page works over http, without notifications; `lidless doctor` will remind you")
+			u.skip("https", "the phone page works over http, without notifications; `doze doctor` will remind you")
 			s.tsDNS = ""
 			return true
 		}
@@ -717,7 +717,7 @@ func (s *state) stepTailscale() bool {
 		s.tsDNS = st.dnsName()
 	}
 	if s.tsDNS != "" {
-		_, _ = s.rootRun("systemctl restart lidless") // fetch the certificate now, not at the next hourly retry
+		_, _ = s.rootRun("systemctl restart doze") // fetch the certificate now, not at the next hourly retry
 		u.ok("https", "https://"+s.tsDNS)
 	}
 	return true
@@ -734,7 +734,7 @@ func (s *state) stepSave() bool {
 			host = s.tsIP
 		} else if s.adbAdmin || host == "" {
 			u.fail("laptop → board", "this computer can't reach the board over this Wi-Fi",
-				"install Tailscale here and sign in with the same account (https://tailscale.com/download), then re-run `lidless setup`")
+				"install Tailscale here and sign in with the same account (https://tailscale.com/download), then re-run `doze setup`")
 			return false
 		} else {
 			u.info("tip: install Tailscale on this computer (same account) to reach the board from anywhere, then re-run setup")
@@ -747,7 +747,7 @@ func (s *state) stepSave() bool {
 	} else if s.tsIP != "" {
 		s.webURL = "http://" + s.tsIP
 	}
-	cfg := &remote.Config{Host: host, User: "lidless", AdminUser: s.o.user, NtfyTopic: s.topic, WebURL: s.webURL}
+	cfg := &remote.Config{Host: host, User: "doze", AdminUser: s.o.user, NtfyTopic: s.topic, WebURL: s.webURL}
 	if err := cfg.Save(); err != nil {
 		u.fail("save config", err.Error(), "")
 		return false
@@ -759,7 +759,7 @@ func (s *state) stepSave() bool {
 func (s *state) cfg() *remote.Config {
 	c, err := remote.Load()
 	if err != nil {
-		return &remote.Config{Host: s.host, User: "lidless", AdminUser: s.o.user}
+		return &remote.Config{Host: s.host, User: "doze", AdminUser: s.o.user}
 	}
 	return c
 }
@@ -771,7 +771,7 @@ func (s *state) stepDaemon() bool {
 	u.start("daemon check")
 	var last string
 	for i := 0; i < 10; i++ {
-		cmd := s.sshAs("lidless", "/usr/local/bin/lidless rpc")
+		cmd := s.sshAs("doze", "/usr/local/bin/doze rpc")
 		cmd.Stdin = strings.NewReader(`{"op":"status"}` + "\n")
 		out, err := cmd.CombinedOutput()
 		if err == nil && strings.Contains(string(out), `"ok":true`) {
@@ -784,7 +784,7 @@ func (s *state) stepDaemon() bool {
 		}
 		time.Sleep(time.Second)
 	}
-	u.fail("daemon running", firstLine(last), "ssh "+s.o.user+"@"+s.host+" journalctl -u lidless -n 30")
+	u.fail("daemon running", firstLine(last), "ssh "+s.o.user+"@"+s.host+" journalctl -u doze -n 30")
 	return false
 }
 
@@ -801,7 +801,7 @@ func (s *state) stepLaptop() bool {
 		login, err := s.h.GitHub(cfg, s.ghToken)
 		s.ghToken = ""
 		if err != nil {
-			u.fail("github", err.Error(), "`lidless auth push`")
+			u.fail("github", err.Error(), "`doze auth push`")
 		} else {
 			u.ok("github", "board pushes and opens PRs as "+login)
 		}
@@ -809,7 +809,7 @@ func (s *state) stepLaptop() bool {
 	if s.wantClaude {
 		u.start("claude code on this computer")
 		if err := s.h.ClaudeInstall(); err != nil {
-			u.fail("claude code on this computer", err.Error(), "`lidless claude install`")
+			u.fail("claude code on this computer", err.Error(), "`doze claude install`")
 		} else {
 			u.ok("claude code on this computer", "MCP server + skill added; restart Claude Code")
 		}
@@ -823,10 +823,10 @@ func (s *state) finish(d time.Duration) {
 	u := s.ui
 	u.line("")
 	if u.failed > 0 {
-		u.line(u.paint("31", fmt.Sprintf("setup finished with %d problem(s) in %s; fix them and re-run `lidless setup`", u.failed, d.Round(time.Second))))
+		u.line(u.paint("31", fmt.Sprintf("setup finished with %d problem(s) in %s; fix them and re-run `doze setup`", u.failed, d.Round(time.Second))))
 		return
 	}
-	u.line(u.paint("32;1", fmt.Sprintf("lidless is ready (%s)", d.Round(time.Second))))
+	u.line(u.paint("32;1", fmt.Sprintf("doze is ready (%s)", d.Round(time.Second))))
 	if s.webURL != "" {
 		u.line("")
 		u.line(u.paint("1", "On your phone") + " (Tailscale app installed, same account): scan this, then Share → Add to Home Screen,")
@@ -835,11 +835,11 @@ func (s *state) finish(d time.Duration) {
 		QR(u.w, s.webURL)
 	}
 	u.line(u.paint("1", "Try it") + " (inside any git repo):")
-	u.line(`  lidless "add a README section about how to run the tests"`)
+	u.line(`  doze "add a README section about how to run the tests"`)
 	if s.wantClaude {
 		u.line(`  or in Claude Code: "run this on the board: <your task>"`)
 	}
-	u.line("Something off later? `lidless doctor`")
+	u.line("Something off later? `doze doctor`")
 	if s.topic != "" {
 		u.line("Also on ntfy: https://ntfy.sh/" + s.topic)
 	}

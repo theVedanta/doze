@@ -6,15 +6,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
-const scheduleUsage = `usage: lidless schedule add <project> "<cron>" "<prompt>"
-       lidless schedule ls
-       lidless schedule rm <id>
+const scheduleUsage = `usage: doze schedule add <project> "<cron>" "<prompt>"
+       doze schedule ls
+       doze schedule rm <id>
 cron: 5 fields (minute hour day-of-month month day-of-week) or @hourly @daily @weekly;
 evaluated in the board's tz (config key "tz", default UTC). Example:
-  lidless schedule add myapp "0 3 * * *" "run the test suite, fix what's broken, open a PR"`
+  doze schedule add myapp "0 3 * * *" "run the test suite, fix what's broken, open a PR"`
 
 func cmdSchedule(args []string) error {
 	if len(args) == 0 {
@@ -44,7 +44,7 @@ func cmdSchedule(args []string) error {
 		return nil
 	case "rm":
 		if len(args) != 2 {
-			return errors.New("usage: lidless schedule rm <id>")
+			return errors.New("usage: doze schedule rm <id>")
 		}
 		if _, err := cfg.Call(proto.Request{Op: "schedule.rm", ID: args[1]}); err != nil {
 			return err
@@ -73,7 +73,7 @@ func formatScheduleAdded(s *proto.Schedule) string {
 	return fmt.Sprintf("✓ schedule %s: %s in %s%s\n", s.ID, s.Cron, s.Project, next)
 }
 
-// formatSchedules renders `lidless schedule ls`.
+// formatSchedules renders `doze schedule ls`.
 func formatSchedules(ss []proto.Schedule, loc *time.Location) string {
 	if len(ss) == 0 {
 		return "no schedules\n"

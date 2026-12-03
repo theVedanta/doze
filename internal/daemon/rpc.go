@@ -12,12 +12,12 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
-// serveSocket listens on <data>/lidless.sock until ctx is done.
+// serveSocket listens on <data>/doze.sock until ctx is done.
 func (d *Daemon) serveSocket(ctx context.Context) error {
-	path := filepath.Join(d.dir, "lidless.sock")
+	path := filepath.Join(d.dir, "doze.sock")
 	_ = os.Remove(path) // stale socket from a previous run
 	ln, err := net.Listen("unix", path)
 	if err != nil {
@@ -198,14 +198,14 @@ func (d *Daemon) streamLog(ctx context.Context, id string, off int64, follow boo
 	return send(proto.Response{OK: true, Task: &t, Done: true})
 }
 
-// RPCClient is `lidless rpc`: forward one request from stdin to the daemon socket and copy the
+// RPCClient is `doze rpc`: forward one request from stdin to the daemon socket and copy the
 // response frames to stdout. If stdout breaks (ssh closed) it returns; the task keeps running.
 func RPCClient(stdin io.Reader, stdout io.Writer) error {
 	var raw json.RawMessage
 	if err := json.NewDecoder(stdin).Decode(&raw); err != nil {
 		return fmt.Errorf("read request: %w", err)
 	}
-	conn, err := net.Dial("unix", filepath.Join(defaultDataDir(), "lidless.sock"))
+	conn, err := net.Dial("unix", filepath.Join(defaultDataDir(), "doze.sock"))
 	if err != nil {
 		return fmt.Errorf("daemon not reachable: %w", err)
 	}

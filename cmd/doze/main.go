@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/theVedanta/lidless/internal/cli"
-	"github.com/theVedanta/lidless/internal/daemon"
-	"github.com/theVedanta/lidless/internal/mcp"
+	"github.com/theVedanta/doze/internal/cli"
+	"github.com/theVedanta/doze/internal/daemon"
+	"github.com/theVedanta/doze/internal/mcp"
 )
 
 func main() {

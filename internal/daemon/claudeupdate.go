@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
 const (
@@ -194,7 +194,7 @@ func (d *Daemon) claudeUpdate(ctx context.Context, checkOnly bool) (proto.Claude
 		case lerr != nil:
 			u.Message = fmt.Sprintf("claude %s; could not check for updates: %v", cur, lerr)
 		case u.Available:
-			u.Message = fmt.Sprintf("claude %s; %s available: run lidless update-claude", cur, latest)
+			u.Message = fmt.Sprintf("claude %s; %s available: run doze update-claude", cur, latest)
 		default:
 			u.Message = fmt.Sprintf("claude %s is up to date", cur)
 		}
@@ -305,9 +305,9 @@ func (d *Daemon) updateCheckOnce(ctx context.Context) {
 		r, err := d.claudeUpdate(ctx, false)
 		switch {
 		case err != nil:
-			d.notifyText("lidless: claude update failed", err.Error(), "warning")
+			d.notifyText("doze: claude update failed", err.Error(), "warning")
 		default:
-			d.notifyText("lidless: claude update", r.Message, "arrow_up")
+			d.notifyText("doze: claude update", r.Message, "arrow_up")
 		}
 		return
 	}
@@ -315,5 +315,5 @@ func (d *Daemon) updateCheckOnce(ctx context.Context) {
 		return
 	}
 	_ = d.st.schedKVSet(kvUpdateNotified, u.Latest)
-	d.notifyText("lidless: Claude Code update", fmt.Sprintf("Claude Code %s available — run lidless update-claude", u.Latest), "arrow_up")
+	d.notifyText("doze: Claude Code update", fmt.Sprintf("Claude Code %s available — run doze update-claude", u.Latest), "arrow_up")
 }

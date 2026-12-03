@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// Task titles: one human line per task for notifications, the phone page and `lidless ls`.
+// Task titles: one human line per task for notifications, the phone page and `doze ls`.
 // A finished task is titled by its first commit subject (the agent already wrote a good
 // one-liner); before that, by the cleaned-up first sentence of the prompt.
 

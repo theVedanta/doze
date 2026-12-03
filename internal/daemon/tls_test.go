@@ -11,7 +11,7 @@ import (
 
 func TestCertErrReason(t *testing.T) {
 	cases := []struct{ out, want string }{
-		{"Access denied: cert access denied\n\nUse 'sudo tailscale cert' or 'tailscale up --operator=$USER'", "set --operator=lidless"},
+		{"Access denied: cert access denied\n\nUse 'sudo tailscale cert' or 'tailscale up --operator=$USER'", "set --operator=doze"},
 		{"500 Internal Server Error: your Tailscale account does not support getting TLS certs\n", "admin console"},
 		{"something odd\n", "tailscale cert: something odd"},
 	}

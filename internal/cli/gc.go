@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/theVedanta/lidless/internal/proto"
+	"github.com/theVedanta/doze/internal/proto"
 )
 
-// cmdGC is `lidless gc [--dry-run] [--log]`: free board disk now, preview the plan, or show history.
+// cmdGC is `doze gc [--dry-run] [--log]`: free board disk now, preview the plan, or show history.
 func cmdGC(args []string) error {
 	fs := flag.NewFlagSet("gc", flag.ContinueOnError)
 	dry := fs.Bool("dry-run", false, "print the eviction plan without deleting anything")
@@ -20,7 +20,7 @@ func cmdGC(args []string) error {
 		return err
 	}
 	if len(pos) > 0 {
-		return errors.New("usage: lidless gc [--dry-run] [--log]")
+		return errors.New("usage: doze gc [--dry-run] [--log]")
 	}
 	cfg, err := load()
 	if err != nil {
@@ -35,7 +35,7 @@ func cmdGC(args []string) error {
 		return err
 	}
 	if resp.GC == nil {
-		return errors.New("board daemon too old for gc; run lidless upgrade")
+		return errors.New("board daemon too old for gc; run doze upgrade")
 	}
 	fmt.Print(formatGC(resp.GC, *showLog))
 	return nil
