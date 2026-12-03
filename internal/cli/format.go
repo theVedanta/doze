@@ -129,6 +129,7 @@ usage:
   lidless budget [set daily=$ task=$]  spend per project; daily/per-task limits
   lidless update-claude [--check]   update Claude Code on the board (smoke-tested, rolls back)
   lidless setup                     set up a board plugged in over USB-C (re-run to repair)
+  lidless uninstall [--keep-data]   remove lidless from the board and this computer
   lidless claude install|uninstall  add/remove lidless in Claude Code on this computer
   lidless config push [--dry-run]   mirror ~/.claude (CLAUDE.md, skills, plugins, settings) to the board
   lidless upgrade                   ship this build to the board; running tasks survive the daemon restart

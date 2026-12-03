@@ -57,6 +57,8 @@ func Main(args []string) error {
 		return cmdDoctor(rest)
 	case "setup":
 		return cmdSetup(rest)
+	case "uninstall":
+		return cmdUninstall(rest)
 	case "gc":
 		return cmdGC(rest)
 	case "preview":

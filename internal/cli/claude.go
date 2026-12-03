@@ -397,13 +397,13 @@ func claudeUninstall() error {
 	}
 	if _, err := exec.LookPath("claude"); err == nil {
 		if _, err := claudeRun("mcp", "remove", "--scope", "user", "lidless"); err == nil {
-			fmt.Println("✓ MCP server lidless removed")
+			fmt.Fprintln(claudeOut, "✓ MCP server lidless removed")
 		}
 	}
 	if err := os.RemoveAll(filepath.Join(ch, "skills", "lidless")); err != nil {
 		return err
 	}
-	fmt.Println("✓ skill removed")
+	fmt.Fprintln(claudeOut, "✓ skill removed")
 	md := filepath.Join(ch, "CLAUDE.md")
 	if b, err := os.ReadFile(md); err == nil && hasBlock(string(b)) {
 		out := stripBlock(string(b))
@@ -412,7 +412,7 @@ func claudeUninstall() error {
 		} else if err := os.WriteFile(md, []byte(out), 0o644); err != nil {
 			return err
 		}
-		fmt.Println("✓ CLAUDE.md block removed")
+		fmt.Fprintln(claudeOut, "✓ CLAUDE.md block removed")
 	}
 	sp := filepath.Join(ch, "settings.json")
 	if st, err := readSettings(sp); err != nil {
@@ -430,7 +430,7 @@ func claudeUninstall() error {
 			return err
 		}
 		if any {
-			fmt.Println("✓ hooks removed")
+			fmt.Fprintln(claudeOut, "✓ hooks removed")
 		}
 	}
 	return nil

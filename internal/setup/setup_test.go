@@ -201,3 +201,22 @@ func TestQR(t *testing.T) {
 		t.Errorf("qr output too small:\n%s", b.String())
 	}
 }
+
+func TestUninstallScript(t *testing.T) {
+	for _, keep := range []bool{false, true} {
+		s := uninstallScript(keep)
+		if strings.Contains(s, "userdel") == keep {
+			t.Errorf("keep=%v: userdel presence wrong", keep)
+		}
+		for _, want := range []string{"systemctl disable --now lidless", "/etc/sudoers.d/lidless", "rm -rf /etc/lidless", "echo removed"} {
+			if !strings.Contains(s, want) {
+				t.Errorf("missing %q", want)
+			}
+		}
+		cmd := exec.Command("bash", "-n")
+		cmd.Stdin = strings.NewReader(s)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("bash -n: %v %s", err, out)
+		}
+	}
+}
