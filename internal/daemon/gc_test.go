@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/your-org/lidless/internal/proto"
+	"github.com/theVedanta/lidless/internal/proto"
 )
 
 const mb = 1 << 20
@@ -324,14 +324,18 @@ func TestGCMirrorEvictionRulesAndLRU(t *testing.T) {
 
 func TestGCDryRunPlansWithoutDeleting(t *testing.T) {
 	d := fixtureForOrder(t)
-	rep := d.runGC(context.Background(), true, gb(7))
+	// du rounds every item up to whole MB (and counts filesystem blocks), so the target is
+	// derived from the measured sizes: one MB more than the cache plus the first worktree
+	// (pushB, the oldest pushed one) forces exactly one more item into the plan.
+	target := gb(float64(duMB(filepath.Join(d.dir, "fakecache")) + duMB(d.worktree("pushB")) + 1))
+	rep := d.runGC(context.Background(), true, target)
 	if !rep.DryRun || len(rep.Events) != 3 {
 		t.Fatalf("plan %v", kinds(rep))
 	}
 	if kinds(rep)[0] != "cache:fakecache" || !strings.HasPrefix(rep.Events[1].Note, "plan:") {
 		t.Fatalf("plan %+v", rep.Events)
 	}
-	if rep.FreeGBAfter < gb(7) {
+	if rep.FreeGBAfter < target {
 		t.Fatalf("simulated free %.4f", rep.FreeGBAfter)
 	}
 	for _, id := range []string{"pushA", "pushB", "oldunp", "younunp"} {
